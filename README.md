@@ -82,6 +82,16 @@ Run the tests from this folder with Python 3.9 or newer. They need no packages:
 python3 -m unittest discover -s tests
 ```
 
+### Continuous integration and releases
+
+| Workflow | Runs on | What it does |
+| --- | --- | --- |
+| [ci.yml](.github/workflows/ci.yml) | Pushes to `main`, pull requests | The CPython tests above and the simulator's `npm test`; dependency review on pull requests. |
+| [codeql.yml](.github/workflows/codeql.yml) | Pushes to `main`, pull requests, weekly | CodeQL code scanning of Python, JavaScript and the workflows with the `security-and-quality` queries. Results appear under **Security → Code scanning**. |
+| [release.yml](.github/workflows/release.yml) | Tags `v*`, or run manually with an existing tag | Runs both workflows above, then publishes `gitpad-<tag>.zip` (the `gitpad` folder, ready to copy into the badge's `apps` folder), its SHA-256 checksum and a build-provenance attestation as a GitHub release. |
+
+To release, tag and push: `git tag -a v0.2.0 -m "GitPad v0.2.0" && git push origin v0.2.0`. Check a download with `gh attestation verify gitpad-v0.2.0.zip --repo georgiosnikitas/gitpad`.
+
 ### Visual review
 
 The review tools run the app in the official Badgeware WASM runtime (the MicroPython and picovector build behind <https://try.badgewa.re>) and compare its framebuffer with the simulator, pixel by pixel. To set them up:
