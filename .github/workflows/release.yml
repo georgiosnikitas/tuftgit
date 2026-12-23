@@ -45,7 +45,7 @@ jobs:
       - name: Build zip
         run: |
           mkdir -p dist
-          zip -r -X "dist/tuftgit-${TAG}.zip" tuftgit -x '*/__pycache__/*' '*.pyc' '*/.DS_Store'
+          zip -r -X "dist/tuftgit-${TAG}.zip" tuftgit LICENSE -x '*/__pycache__/*' '*.pyc' '*/.DS_Store'
           (cd dist && sha256sum "tuftgit-${TAG}.zip" > "tuftgit-${TAG}.zip.sha256")
           unzip -l "dist/tuftgit-${TAG}.zip"
 

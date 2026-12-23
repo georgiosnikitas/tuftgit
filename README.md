@@ -116,7 +116,7 @@ Then open <http://127.0.0.1:4317/>. Run its tests with `npm test`. Once `npm ci`
 | --- | --- | --- |
 | [ci.yml](.github/workflows/ci.yml) | Pushes to `main`, pull requests | The CPython tests above and the simulator's `npm test`; dependency review on pull requests. |
 | [codeql.yml](.github/workflows/codeql.yml) | Pushes to `main`, pull requests, weekly | CodeQL code scanning of Python, JavaScript and the workflows with the `security-and-quality` queries. Results appear under **Security → Code scanning**. |
-| [release.yml](.github/workflows/release.yml) | Tags `v*`, or run manually with an existing tag | Runs both workflows above, then publishes `tuftgit-<tag>.zip` (the `tuftgit` folder, ready to copy into the badge's `apps` folder), its SHA-256 checksum and a build-provenance attestation as a GitHub release. |
+| [release.yml](.github/workflows/release.yml) | Tags `v*`, or run manually with an existing tag | Runs both workflows above, then publishes `tuftgit-<tag>.zip` (the `tuftgit` folder, ready to copy into the badge's `apps` folder, next to the project's `LICENSE` file), its SHA-256 checksum and a build-provenance attestation as a GitHub release. |
 
 To release, tag and push: `git tag -a v0.2.0 -m "Tuftgit v0.2.0" && git push origin v0.2.0`. Check a download with `gh attestation verify tuftgit-v0.2.0.zip --repo georgiosnikitas/tuftgit`.
 
