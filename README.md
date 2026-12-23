@@ -51,7 +51,7 @@ The token stays on the badge and is sent only to `api.github.com`. Public pages 
 
 | Button | Action |
 | --- | --- |
-| UP / DOWN | Move between items, or scroll toward off-screen content. Holding repeats after 400 ms, every 60 ms. |
+| UP / DOWN | Move between items, or scroll toward off-screen content. Each press moves one step; holding repeats after 600 ms, every 150 ms. |
 | A | Open the selected item. |
 | B | Go back. At the top level, this returns to Overview. |
 | C | Open the menu: Overview, Repositories, Projects, Discussions, Packages, Stars, Switch theme and Select profile. |

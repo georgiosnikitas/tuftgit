@@ -21,8 +21,9 @@ except ImportError:
 PROFILES_PATH = "/system/apps/tuftgit/profiles.json"
 AVATAR_PREFIX = "https://" + net.AVATARS
 SCROLL_STEP = 28
-REPEAT_DELAY = 400
-REPEAT_RATE = 60
+REPEAT_DELAY = 600
+REPEAT_RATE = 150
+DEBOUNCE = 30
 TASK_BUDGET = 30
 BATTERY_PERIOD = 10000
 FALLBACK = "Unable to load GitHub data."
@@ -102,6 +103,7 @@ class App:
         self.battery_at = None
         self.online = None
         self.repeat = None
+        self.released = {}
         self.presses = 0
         self.idled = -1
         self.selected_year = self.local_year()
@@ -513,18 +515,26 @@ class App:
             self.dirty = True
 
     def buttons(self):
+        # The firmware samples the switches once per frame without debouncing, so
+        # contact bounce shows up as extra press edges within a few milliseconds.
         now = badge.ticks  # noqa: F821
         for key, button in KEYS:
-            if badge.pressed(button):  # noqa: F821
+            if badge.released(button):  # noqa: F821
+                self.released[key] = now
+            elif badge.pressed(button):  # noqa: F821
+                last = self.released.get(key)
+                if last is not None and time.ticks_diff(now, last) < DEBOUNCE:
+                    continue
                 self.presses += 1
                 self.repeat = (key, button, now + REPEAT_DELAY) if key in ("up", "down") else None
                 self.control(key)
         if self.repeat:
             key, button, due = self.repeat
             if not badge.held(button):  # noqa: F821
-                self.repeat = None
+                if time.ticks_diff(now, self.released[key]) >= DEBOUNCE:
+                    self.repeat = None
             elif time.ticks_diff(now, due) >= 0:
-                self.repeat = (key, button, due + REPEAT_RATE)
+                self.repeat = (key, button, now + REPEAT_RATE)
                 self.presses += 1
                 self.control(key)
 

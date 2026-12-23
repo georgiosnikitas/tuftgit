@@ -169,6 +169,9 @@ export async function press(page, key) {
   await page.waitForFunction((count) => window.harness.frames >= count + 3, frames, { timeout: 10000 });
   if (hold) await page.waitForTimeout(hold);
   await page.evaluate(() => window.harness.buttons(0));
+  // Stay released for a human-length gap: the app ignores a press that follows
+  // a release within its DEBOUNCE window as contact bounce.
+  await page.waitForTimeout(60);
   await waitIdle(page, before);
 }
 
