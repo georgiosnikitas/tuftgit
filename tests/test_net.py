@@ -3,7 +3,7 @@ import os
 import sys
 import tempfile
 import unittest
-from unittest import mock
+import unittest.mock
 
 import support  # noqa: F401 - sets up paths and the fetch stand-in
 import github
@@ -16,7 +16,7 @@ def read_line(line):
         yield
         return line
 
-    with mock.patch.object(net.fetch.AsyncFetch, "_read_line", firmware_read_line):
+    with unittest.mock.patch.object(net.fetch.AsyncFetch, "_read_line", firmware_read_line):
         net._clients.pop(net.AVATARS, None)
         try:
             return support.run(net._client(net.AVATARS)._read_line())
@@ -60,7 +60,7 @@ class SignalBars(unittest.TestCase):
     def bars(self, connected=True, rssi=-50, network=object()):
         wifi = net._Wifi()
         wifi.wlan = _Radio(connected, rssi)
-        with mock.patch.object(net, "network", network):
+        with unittest.mock.patch.object(net, "network", network):
             return wifi.bars()
 
     def test_rssi_lights_one_arc_per_threshold_crossed(self):
@@ -87,7 +87,8 @@ class Secrets(unittest.TestCase):
                 finally:
                     sys.path.remove(folder)
                     sys.modules["secrets"] = stub
-        with mock.patch.object(net, "secrets", None), mock.patch.object(net, "secrets_error", net.BAD_SECRETS):
+        with unittest.mock.patch.object(net, "secrets", None), \
+                unittest.mock.patch.object(net, "secrets_error", net.BAD_SECRETS):
             for task in (github.Client("octocat").profile(), github.Client("octocat").calendar(2025)):
                 with self.assertRaises(github.GitHubError) as caught:
                     support.run(task)

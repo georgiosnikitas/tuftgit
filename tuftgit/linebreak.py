@@ -39,7 +39,7 @@ def _load():
                 count = struct.unpack(">H", handle.read(2))[0]
                 wide = handle.read(6 * count)
         except OSError:
-            pass
+            pass  # without the data every character is AL and narrow, so text still wraps at spaces
         ascii = bytearray(128)
         for at in range(0, len(classes), 7):
             first = _u24(classes, at)

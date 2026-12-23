@@ -1764,7 +1764,8 @@ class Client:
             raw = binascii.a2b_base64(content.encode())
         except ValueError:
             _fail("Failed to execute 'atob' on 'Window': The string to be decoded is not correctly encoded.")
-        content = result = None
+        # Free each copy of the file as soon as the next one exists: the badge's heap is small.
+        del content, result
         if b"\x00" in raw:
             _fail("Binary files cannot be displayed as source.")
         if raw.startswith(b"\xef\xbb\xbf"):
@@ -1773,11 +1774,11 @@ class Client:
             text = raw.decode()
         except UnicodeError:
             _fail("The encoded data was not valid for encoding utf-8")
-        raw = None
+        del raw
         extension = item["name"].split(".")[-1].lower()
         language = {"py": "Python", "js": "JavaScript", "md": "Markdown"}.get(extension, "Text")
         lines = text.split("\n")
-        text = None
+        del text
         for index, value in enumerate(lines):
             if value.endswith("\r"):
                 lines[index] = value[:-1]
@@ -1847,7 +1848,7 @@ class Client:
             languages = ojson.loads(body)
         except (ValueError, IndexError, RuntimeError):
             _fail(_json_message(body))
-        body = None
+        del body
         info = yield from self.get(path)
         metrics = [[info.get("stargazers_count"), "Stars"], [info.get("forks_count"), "Forks"],
                    [info.get("open_issues_count"), "Open issues & PRs"]]

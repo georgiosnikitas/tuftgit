@@ -1,6 +1,7 @@
 # Strict, order-preserving JSON for documents whose key order is observable in
 # the simulator (profiles.json validation order, the languages breakdown).
 # MicroPython's json module keeps neither key order nor JSON.parse's strictness.
+import math
 from collections import OrderedDict
 
 
@@ -198,7 +199,7 @@ def is_safe_integer(value):
     if isinstance(value, int):
         return -9007199254740991 <= value <= 9007199254740991
     if isinstance(value, float):
-        if value != value or value in (float("inf"), float("-inf")):
+        if not math.isfinite(value):
             return False
         return value == int(value) and abs(value) <= 9007199254740991
     return False

@@ -9,7 +9,6 @@ The battery fill rectangle (class battery-fill) is omitted; the app draws it.
 import math
 import pathlib
 import re
-import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "simulator" / "tuftgit.js"
@@ -184,4 +183,4 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    main()

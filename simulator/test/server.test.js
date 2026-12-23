@@ -241,7 +241,8 @@ test("public package details return the description and reject unexpected pages 
   const pages = new Map([
     [path, '<h1>Package</h1></div></div><div class="header"><div class="col-12"><p>Tools &amp; <strong>more</strong></p></div></div>'],
     ["/users/octocat/packages/npm/package/empty", '<h1>Package</h1></div></div><div><div class="col-12"><p></p></div></div>'],
-    ["/users/octocat/packages/npm/package/changed", "<h1>Unexpected page</h1>"]
+    ["/users/octocat/packages/npm/package/changed", "<h1>Unexpected page</h1>"],
+    ["/users/octocat/packages/container/package/octo%2Fimage", '<h1>Image</h1></div></div><div><div class="col-12"><p>Base image</p></div></div>']
   ]);
   const { publicData, calls } = publicProxy(pages);
   const request = (url) => {
@@ -255,7 +256,9 @@ test("public package details return the description and reject unexpected pages 
   await assert.rejects(publicData(request("https://example.com/users/octocat/packages/npm/package/octo-package")), /Invalid GitHub package URL/);
   await assert.rejects(publicData(request("https://github.com/users/other/packages/npm/package/octo-package")), /Invalid GitHub package URL/);
   await assert.rejects(publicData(request(`https://github.com${path}?other=1`)), /Invalid GitHub package URL/);
-  assert.equal(calls.length, 3);
+  await assert.rejects(publicData(request("https://github.com/users/octocat/packages/npm/package/bad%zz")), /Invalid GitHub package URL/);
+  assert.equal((await publicData(request("https://github.com/users/octocat/packages/container/package/octo%2Fimage"))).body, "Base image");
+  assert.equal(calls.length, 4);
 });
 
 test("public project views and all embedded item pages are parsed anonymously", async () => {

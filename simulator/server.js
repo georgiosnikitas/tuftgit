@@ -341,12 +341,20 @@ async function publicPackage(login, value) {
   } catch {
     throw new Error("Invalid GitHub package URL.");
   }
-  const match = target.pathname.match(/^\/users\/([A-Za-z0-9-]+)\/packages\/(npm|maven|rubygems|docker|nuget|container)\/package\/[^/]+(?:\/[^/]+)*$/i);
+  const match = target.pathname.match(/^\/users\/([A-Za-z0-9-]+)\/packages\/(npm|maven|rubygems|docker|nuget|container)\/package\/([^/]+(?:\/[^/]+)*)$/i);
   if (target.origin !== "https://github.com" || target.username || target.password || target.search || target.hash ||
       !match || match[1].toLowerCase() !== login.toLowerCase()) {
     throw new Error("Invalid GitHub package URL.");
   }
-  const html = await publicGitHubPage(target.pathname);
+  // Rebuild the path from encoded parts so the request cannot leave this user's package pages.
+  let name;
+  try {
+    name = match[3].split("/").map((part) => encodeURIComponent(decodeURIComponent(part))).join("/");
+  } catch {
+    throw new Error("Invalid GitHub package URL.");
+  }
+  const html = await publicGitHubPage(
+    `/users/${encodeURIComponent(match[1])}/packages/${encodeURIComponent(match[2])}/package/${name}`);
   const description = html.match(/<\/h1>\s*<\/div>\s*<\/div>\s*<div\b[^>]*>\s*<div\s+class=["']col-12["']\s*>\s*<p(?:\s[^>]*)?>([\s\S]*?)<\/p>\s*<\/div>\s*<\/div>/i);
   if (!description) throw new Error("GitHub returned an unrecognized package detail page.");
   return { body: decodeHtml(description[1].replace(/<[^>]*>/g, " ").replace(/\s+/g, " ")).trim() };

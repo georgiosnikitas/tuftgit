@@ -12,7 +12,7 @@
 import { chromium } from "playwright";
 import { createServer } from "node:http";
 import { execFileSync } from "node:child_process";
-import { readFile, readdir, stat, mkdir, writeFile } from "node:fs/promises";
+import { readFile, readdir, mkdir } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { FIXED_NOW, FIXED_BATTERY } from "./reference.mjs";

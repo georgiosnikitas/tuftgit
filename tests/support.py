@@ -116,15 +116,15 @@ def import_ui():
         return sys.modules["ui"]
     import text
 
-    device_face = text.Face
+    # Patch the constructor rather than rebinding text.Face, so every importer sees one class.
+    device_init = text.Face.__init__
 
-    class Face(device_face):
-        def __init__(self, path, mono):
-            super().__init__(path.replace("/system/apps/tuftgit", APP), mono)
+    def init(self, path, mono):
+        device_init(self, path.replace("/system/apps/tuftgit", APP), mono)
 
-    text.Face = Face
+    text.Face.__init__ = init
     try:
         import ui
     finally:
-        text.Face = device_face
+        text.Face.__init__ = device_init
     return ui
