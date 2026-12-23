@@ -72,7 +72,7 @@ The simulator draws with the Mac's system fonts. The badge draws with its own ve
   - Characters that the fonts do not cover, such as CJK, are not drawn.
 - **Emoji.** Emoji use the [Noto Emoji](https://github.com/googlefonts/noto-emoji) images instead of Apple Color Emoji, at the same size and position. Skin-tone variants are drawn as the base emoji.
 - **Header.**
-  - The Wi-Fi icon shows the badge's Wi-Fi connection.
+  - The Wi-Fi icon shows the badge's Wi-Fi connection and signal strength. While connected, the dot is lit and one, two or three arcs light up from an RSSI of -80, -70 and -60 dBm, checked every 5 seconds. The simulator shows only whether the browser is online.
   - Battery comes from the badge's fuel gauge.
   - The clock shows `--:--` until the first GitHub response sets the time. It then uses `TIME_ZONE`, or `TIMEZONE` with `REGION`'s daylight-saving rule, like the badge's clock app.
 - **Size limits.**

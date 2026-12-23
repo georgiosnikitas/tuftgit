@@ -40,6 +40,39 @@ class HeaderLines(unittest.TestCase):
             self.assertEqual(read_line(line), line)
 
 
+class _Radio:
+    """network.WLAN's connection and RSSI queries."""
+
+    def __init__(self, connected, rssi):
+        self.connected = connected
+        self.rssi = rssi
+
+    def isconnected(self):
+        return self.connected
+
+    def status(self, param):
+        if isinstance(self.rssi, Exception):
+            raise self.rssi
+        return self.rssi
+
+
+class SignalBars(unittest.TestCase):
+    def bars(self, connected=True, rssi=-50, network=object()):
+        wifi = net._Wifi()
+        wifi.wlan = _Radio(connected, rssi)
+        with mock.patch.object(net, "network", network):
+            return wifi.bars()
+
+    def test_rssi_lights_one_arc_per_threshold_crossed(self):
+        for rssi, bars in ((-30, 3), (-60, 3), (-61, 2), (-70, 2), (-71, 1), (-80, 1), (-81, 0), (-95, 0)):
+            self.assertEqual(self.bars(rssi=rssi), bars, rssi)
+
+    def test_strength_is_unknown_offline_without_a_radio_or_when_the_query_fails(self):
+        self.assertIsNone(self.bars(connected=False))
+        self.assertIsNone(self.bars(network=None))
+        self.assertIsNone(self.bars(rssi=OSError(5)))
+
+
 class Secrets(unittest.TestCase):
     def test_a_secrets_file_that_fails_to_run_stops_every_request_with_a_message_that_hides_its_values(self):
         # MicroPython reports a token without quotes (or in curly quotes) as NameError: name '<the token>' isn't defined.

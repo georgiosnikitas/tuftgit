@@ -886,7 +886,7 @@ def paint_body(layout, scroll, selected, now):
     screen.clip = rect(0, 0, WIDTH, 240)  # noqa: F821
 
 
-def paint_header(location, online, battery, clock):
+def paint_header(location, online, bars, battery, clock):
     screen.pen = PEN["mantle"]  # noqa: F821
     screen.rectangle(0, 0, WIDTH, 24)  # noqa: F821
     screen.pen = PEN["surface"]  # noqa: F821
@@ -913,12 +913,14 @@ def paint_header(location, online, battery, clock):
         screen.shape(shape.rounded_rectangle(bx + 5 * scale, 5 + 9 * scale, fill_w, 6 * scale, 0.5 * scale))  # noqa: F821
     wx = snap(wifi_x)
     if online:
-        arcs = pen_alpha("sub", 0.5)
+        dim = pen_alpha("sub", 0.5)
         dot = PEN["teal"]
+        # The icon's arcs run outermost first; `bars` lights them from the dot outwards.
+        arcs = [dim] * 3 if bars is None else [dot if bars >= 3 - index else dim for index in range(3)]
     else:
-        arcs = pen_alpha("sub", 0.25)
+        arcs = [pen_alpha("sub", 0.25)] * 3
         dot = pen_alpha("sub", 0.5)
-    icon("wifi", wx, 7, 11, None, (arcs, arcs, arcs, dot))
+    icon("wifi", wx, 7, 11, None, arcs + [dot])
 
 
 def paint_footer(a_label, c_label):

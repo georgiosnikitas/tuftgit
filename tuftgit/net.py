@@ -39,6 +39,7 @@ _MAX_BYTES = {API: 2 * 1024 * 1024, WEB: 2 * 1024 * 1024, AVATARS: 256 * 1024}
 _WIFI_TIMEOUT_MS = 30000
 _WIFI_RETRIES = 1
 _STATUS = {-3: "Incorrect password.", -2: "Access point {ssid} not found.", -1: "Connection failed."}
+_BARS = (-80, -70, -60)  # RSSI in dBm that lights one, two and three arcs of the Wi-Fi icon
 
 
 class NetError(Exception):
@@ -62,6 +63,16 @@ class _Wifi:
         if network is None:
             return True
         return self.wlan is not None and self.wlan.isconnected()
+
+    def bars(self):
+        """Signal strength as 0-3 arcs, or None when offline or unknown."""
+        if network is None or not self.online():
+            return None
+        try:
+            rssi = self.wlan.status("rssi")
+        except (OSError, ValueError):
+            return None
+        return sum(1 for level in _BARS if rssi >= level)
 
     def start(self):
         """Begin (or restart after a failure) connecting with secrets.py's details."""

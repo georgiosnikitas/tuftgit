@@ -26,6 +26,7 @@ REPEAT_RATE = 150
 DEBOUNCE = 50
 TASK_BUDGET = 30
 BATTERY_PERIOD = 10000
+WIFI_PERIOD = 5000
 FALLBACK = "Unable to load GitHub data."
 COMMIT_FALLBACK = "Unable to load the commit message."
 MEMORY_MESSAGE = "Not enough memory to show this on the badge."
@@ -102,6 +103,8 @@ class App:
         self.battery = None
         self.battery_at = None
         self.online = None
+        self.bars = None
+        self.wifi_at = None
         self.repeat = None
         self.released = {}
         self.presses = 0
@@ -589,9 +592,13 @@ class App:
                 self.battery = level
                 self.chrome = True
         online = net.wifi.online()
-        if online != self.online:
-            self.online = online
-            self.chrome = True
+        if online != self.online or self.wifi_at is None or time.ticks_diff(now, self.wifi_at) >= WIFI_PERIOD:
+            self.wifi_at = now
+            bars = net.wifi.bars()
+            if online != self.online or bars != self.bars:
+                self.online = online
+                self.bars = bars
+                self.chrome = True
 
     # -- frame -------------------------------------------------------------
 
@@ -605,7 +612,7 @@ class App:
             ui.paint_body(layout, self.scroll, self.state.index, badge.ticks)  # noqa: F821
             self.dirty = False
         if self.chrome:
-            ui.paint_header(self.location, self.online, self.battery, self.clock)
+            ui.paint_header(self.location, self.online, self.bars, self.battery, self.clock)
             ui.paint_footer(self.labels[0], self.labels[1])
             self.chrome = False
         if probe and not self.tasks and self.idled != self.presses:
