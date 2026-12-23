@@ -4,13 +4,30 @@
 import time
 
 import fetch
-import secrets
 import tz
 
 try:
     import network
 except ImportError:  # the WASM harness has no radio and is always online
     network = None
+
+BAD_SECRETS = 'Fix secrets.py: put each text value in straight double quotes, like GITHUB_TOKEN = "ghp_...".'
+
+
+def _load_secrets():
+    """secrets.py, or None, and the message to show when it fails to run."""
+    try:
+        import secrets
+    except ImportError:
+        return None, None
+    except Exception:  # noqa: BLE001 - any mistake in the user's file
+        # A value without quotes fails with NameError: name '<the value>' isn't defined,
+        # so the error itself is never shown: it would put a token or password on screen.
+        return None, BAD_SECRETS
+    return secrets, None
+
+
+secrets, secrets_error = _load_secrets()
 
 # github.com pages send ~6 KB of headers, more than the firmware's default allows.
 fetch.AsyncFetch.MAX_HEADER_BYTES = 16384
@@ -70,6 +87,8 @@ class _Wifi:
 
     def poll(self):
         """True once online; raises NetError when the connection attempt fails."""
+        if secrets_error:
+            raise NetError(secrets_error)
         if self.online():
             self.connecting = False
             return True

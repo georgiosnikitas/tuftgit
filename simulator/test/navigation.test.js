@@ -171,6 +171,38 @@ test("the C footer action is shown as unavailable while the menu is open", () =>
   assert.equal(ui.evaluate('$("#c-label").textContent'), "Menu");
 });
 
+test("up and down select a cut-off or nearby item and scroll it into view, but step through long content", () => {
+  const ui = app();
+  ui.evaluate('open("menu")');
+  const layout = (tops, height) => ui.evaluate(`{
+    const body = $("#screen-body");
+    const tops = ${JSON.stringify(tops)};
+    body.clientHeight = 191;
+    body.scrollHeight = ${height};
+    body.scrollTop = 0;
+    body.getBoundingClientRect = () => ({ top: 25, bottom: 216 });
+    items.forEach(({ button }, index) => {
+      button.getBoundingClientRect = () => ({ top: 25 + tops[index] - body.scrollTop, bottom: 63 + tops[index] - body.scrollTop });
+    });
+  }`);
+  const press = (key) => {
+    ui.evaluate(`control("${key}")`);
+    return [ui.evaluate("state.index"), ui.evaluate('$("#screen-body").scrollTop')];
+  };
+  layout([9, 51, 93, 135, 177, 219, 261, 303], 350);
+  ui.evaluate("state.index = 3");
+  assert.deepEqual(press("down"), [4, 24]);
+  assert.deepEqual(press("down"), [5, 66]);
+  assert.deepEqual([press("up"), press("up"), press("up")], [[4, 66], [3, 66], [2, 66]]);
+  assert.deepEqual(press("up"), [1, 51]);
+
+  layout([9, 400, 442, 484, 526, 568, 610, 652], 800);
+  ui.evaluate("state.index = 0");
+  const steps = [];
+  for (let count = 0; count < 8; count++) steps.push(press("down"));
+  assert.deepEqual(steps, [[0, 28], [0, 56], [0, 84], [0, 112], [0, 140], [0, 168], [0, 196], [1, 247]]);
+});
+
 test("a failed profile connection offers retry and profile selection", async () => {
   const ui = app({
     fetch: async () => ({ ok: true, json: async () => ({

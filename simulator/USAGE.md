@@ -26,7 +26,7 @@ Retry the affected repository screen after authorizing. GitHub may also require 
 
 | Button | Keyboard | Action |
 | --- | --- | --- |
-| Up / Down | Up / Down arrows | Move between visible items or scroll toward off-screen content |
+| Up / Down | Up / Down arrows | Move to the previous or next item, scrolling it into view when it is cut off or starts just past the edge; longer content in between scrolls 28 px per press |
 | A | A or Enter on the screen | Open the selected item |
 | B | B or Escape | Go back; return to Overview at the top level |
 | C | C | Open the device menu; no action while the menu is open |

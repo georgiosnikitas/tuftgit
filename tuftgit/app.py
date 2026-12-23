@@ -23,7 +23,7 @@ AVATAR_PREFIX = "https://" + net.AVATARS
 SCROLL_STEP = 28
 REPEAT_DELAY = 600
 REPEAT_RATE = 150
-DEBOUNCE = 30
+DEBOUNCE = 50
 TASK_BUDGET = 30
 BATTERY_PERIOD = 10000
 FALLBACK = "Unable to load GitHub data."
@@ -499,10 +499,25 @@ class App:
             return
         target = max(0, min(index + direction, len(items) - 1))
         top, bottom = items[target][0] - self.scroll, items[target][1] - self.scroll
+        if direction > 0:
+            on_screen = items[index][0] - self.scroll < ui.VIEW_H
+            near = top < ui.VIEW_H + SCROLL_STEP
+        else:
+            on_screen = items[index][1] - self.scroll > 0
+            near = bottom > -SCROLL_STEP
         if top >= 0 and bottom <= ui.VIEW_H:
             self.state.index = target
         elif direction < 0 and index == 0:
             self.state.index = 0
+        elif on_screen and near:
+            # The next item is cut off at the edge or starts within one scroll step of it:
+            # select it and scroll just enough to show it, so each press moves one item.
+            self.state.index = target
+            if direction > 0:
+                shift = _ceil(max(0, min(bottom - ui.VIEW_H, top)))
+            else:
+                shift = -_ceil(-min(0, max(top, bottom - ui.VIEW_H)))
+            self.scroll = max(0, min(self.scroll + shift, limit))
         else:
             self.scroll_by(direction, limit)
             return
@@ -518,6 +533,7 @@ class App:
         # The firmware samples the switches once per frame without debouncing, so
         # contact bounce shows up as extra press edges within a few milliseconds.
         now = badge.ticks  # noqa: F821
+        pressed = False
         for key, button in KEYS:
             if badge.released(button):  # noqa: F821
                 self.released[key] = now
@@ -526,15 +542,20 @@ class App:
                 if last is not None and time.ticks_diff(now, last) < DEBOUNCE:
                     continue
                 self.presses += 1
-                self.repeat = (key, button, now + REPEAT_DELAY) if key in ("up", "down") else None
+                pressed = True
+                self.repeat = (key, button, None, REPEAT_DELAY) if key in ("up", "down") else None
                 self.control(key)
-        if self.repeat:
-            key, button, due = self.repeat
+        if self.repeat and not pressed:
+            key, button, due, wait = self.repeat
             if not badge.held(button):  # noqa: F821
                 if time.ticks_diff(now, self.released[key]) >= DEBOUNCE:
                     self.repeat = None
+            elif due is None:
+                # This is the first poll after the frame that moved, so the move is on screen now.
+                # Timing the hold from here keeps a slow repaint from using up the repeat delay.
+                self.repeat = (key, button, now + wait, wait)
             elif time.ticks_diff(now, due) >= 0:
-                self.repeat = (key, button, now + REPEAT_RATE)
+                self.repeat = (key, button, None, REPEAT_RATE)
                 self.presses += 1
                 self.control(key)
 

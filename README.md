@@ -17,6 +17,8 @@ Tuftgit lets you browse GitHub profiles on the [Pimoroni Tufty 2350](https://git
 
 1. Connect the badge by USB and double-tap **RESET** on the back. A disk named `Tufty2350` appears.
 2. Copy the [tuftgit](tuftgit) folder into the disk's `apps` folder, so the app sits at `/system/apps/tuftgit`.
+   - The app needs about 3.6 MB of the disk's 12 MB, so leave out any `__pycache__` folder; the badge does not use it.
+   - On macOS, files deleted from the disk go to a hidden `.Trashes` folder on the disk and keep using space. If the copy fails for lack of space, empty the Trash while the badge is still connected.
 3. Edit `secrets.py` in the root of the disk:
 
    ```python
@@ -28,6 +30,8 @@ Tuftgit lets you browse GitHub profiles on the [Pimoroni Tufty 2350](https://git
    REGION = "eu"
    TIMEZONE = 2
    ```
+
+   Keep the straight double quotes around text values. Without them, or with the curly quotes that macOS TextEdit types (turn off Edit > Substitutions > Smart Quotes), the file fails to run, and Tuftgit shows *Fix secrets.py: put each text value in straight double quotes, like GITHUB_TOKEN = "ghp_...".*
 
 4. Edit `apps/tuftgit/profiles.json` to choose the GitHub profiles to browse. The format and validation rules are the same as the simulator's [profiles.json](simulator/profiles.json): see [USAGE.md](simulator/USAGE.md) for `defaultProfile`, `timeZone`, `status` and the optional exports.
 5. Eject the disk safely. The badge restarts into the menu, where Tuftgit has its own icon.
@@ -43,7 +47,7 @@ Use a classic personal access token with these scopes:
 
 Without `read:project`, Tuftgit falls back to public project pages, as the simulator does. Where that fallback fails, it shows *GitHub token needs read:project access. Add the read:project scope to GITHUB_TOKEN in secrets.py.* (the simulator's version of this message tells you to run `gh auth refresh` instead).
 
-GraphQL always needs a token. This covers contribution calendars, discussions, pull requests, repository projects and issue details. Without a token, those screens show GitHub's error, and REST screens use GitHub's anonymous rate limit.
+GraphQL always needs a token. This covers contribution calendars, discussions, pull requests, repository projects and issue details. Without a token, those screens show *GitHub token needed: add GITHUB_TOKEN to secrets.py.* (GitHub itself answers anonymous GraphQL requests with a misleading *API rate limit exceeded for* your IP address). REST screens then use GitHub's anonymous limit of 60 requests an hour per IP address; when it runs out they show *Rate limit reached: add GITHUB_TOKEN to secrets.py.*
 
 The token stays on the badge and is sent only to `api.github.com`. Public pages on `github.com` and avatars on `avatars.githubusercontent.com` are loaded without it. Tuftgit never writes to GitHub.
 
@@ -51,7 +55,7 @@ The token stays on the badge and is sent only to `api.github.com`. Public pages 
 
 | Button | Action |
 | --- | --- |
-| UP / DOWN | Move between items, or scroll toward off-screen content. Each press moves one step; holding repeats after 600 ms, every 150 ms. |
+| UP / DOWN | Move to the previous or next item. An item cut off at the screen edge, or starting just past it, is selected and scrolled into view; longer content in between scrolls 28 px per press. Each press moves one step; holding repeats 600 ms after the move appears, then every 150 ms. |
 | A | Open the selected item. |
 | B | Go back. At the top level, this returns to Overview. |
 | C | Open the menu: Overview, Repositories, Projects, Discussions, Packages, Stars, Switch theme and Select profile. |

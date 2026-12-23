@@ -751,11 +751,24 @@ function control(key) {
     const nextIndex = Math.min(Math.max(state.index + direction, 0), items.length - 1);
     const viewport = body.getBoundingClientRect();
     const target = items[nextIndex].button.getBoundingClientRect();
-    const fullyVisible = target.top >= viewport.top && target.bottom <= viewport.bottom;
+    const current = items[state.index].button.getBoundingClientRect();
+    const top = target.top - viewport.top;
+    const bottom = target.bottom - viewport.top;
+    const height = viewport.bottom - viewport.top;
+    const fullyVisible = top >= 0 && bottom <= height;
+    const onScreen = direction > 0 ? current.top < viewport.bottom : current.bottom > viewport.top;
+    const near = direction > 0 ? top < height + 28 : bottom > -28;
     if (fullyVisible) {
       select(nextIndex, body.contains(document.activeElement));
     } else if (direction < 0 && state.index === 0) {
       select(0, body.contains(document.activeElement));
+    } else if (onScreen && near) {
+      // The next item is cut off at the edge or starts within one scroll step of it:
+      // select it and scroll just enough to show it, so each press moves one item.
+      const shift = direction > 0 ? Math.ceil(Math.max(0, Math.min(bottom - height, top)))
+        : -Math.ceil(-Math.min(0, Math.max(top, bottom - height)));
+      body.scrollTop = Math.min(Math.max(0, body.scrollTop + shift), maxScroll);
+      select(nextIndex, body.contains(document.activeElement));
     } else {
       body.scrollTop += direction * 28;
     }

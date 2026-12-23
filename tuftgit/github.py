@@ -13,6 +13,8 @@ from queries import QUERIES
 USER_AGENT = "Tuftgit-Tufty2350"
 NETWORK_ERROR = "error connecting to api.github.com\ncheck your internet connection or https://githubstatus.com"
 READ_PROJECT = "GitHub token needs read:project access. Add the read:project scope to GITHUB_TOKEN in secrets.py."
+NO_TOKEN = "GitHub token needed: add GITHUB_TOKEN to secrets.py."
+ANONYMOUS_LIMIT = "Rate limit reached: add GITHUB_TOKEN to secrets.py."
 TOO_LARGE = "This GitHub response is too large for the badge to load."
 _CACHE_BUDGET = 768 * 1024
 _REDIRECTS = (301, 302, 303, 307, 308)
@@ -671,6 +673,9 @@ def _gh_error(status, body):
     if isinstance(data, dict):
         message = data.get("message")
         if isinstance(message, str) and message:
+            if status in (403, 429) and message.startswith("API rate limit exceeded for ") \
+                    and not net.setting("GITHUB_TOKEN"):
+                return GitHubError(ANONYMOUS_LIMIT)
             text = "%s (HTTP %d)" % (message, status)
         else:
             errors = data.get("errors")
@@ -1344,6 +1349,9 @@ class Client:
         return time.gmtime(int(now if now is not None else time.time()))[0]
 
     def graph(self, operation, params=None):
+        if not net.setting("GITHUB_TOKEN"):
+            # GitHub answers every anonymous GraphQL request with a misleading per-IP rate limit error.
+            raise GitHubError(net.secrets_error or NO_TOKEN)
         variables = _variables(operation, dict({"login": self.username}, **(params or {})), self._utc_year())
         status, _, body = yield from _api("/graphql", {"query": QUERIES[operation], "variables": variables})
         if not 200 <= status < 300:

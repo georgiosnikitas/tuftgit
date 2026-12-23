@@ -463,6 +463,25 @@ class Repository(unittest.TestCase):
         self.assertEqual(server.paths, ["/users/octocat/repos?sort=updated&per_page=100&page=1"])
         self.assertNotIn("Authorization", server.requests[0].headers)
 
+    def test_without_a_token_graphql_asks_for_one_and_rest_rate_limits_say_how_to_lift_them(self):
+        limited = {"message": "API rate limit exceeded for 203.0.113.7. (But here's the good news: Authenticated "
+                              "requests get a higher rate limit. Check out the documentation for more details.)"}
+        saved = secrets.GITHUB_TOKEN
+        secrets.GITHUB_TOKEN = ""
+        try:
+            with Server(lambda request: reply(limited, 403)) as server:
+                with self.assertRaises(github.GitHubError) as caught:
+                    run(github.Client("octocat").calendar(2025))
+                self.assertEqual(str(caught.exception), github.NO_TOKEN)
+                self.assertEqual(server.paths, [])
+                with self.assertRaises(github.GitHubError) as caught:
+                    run(github.Client("octocat").profile())
+                self.assertEqual(str(caught.exception), github.ANONYMOUS_LIMIT)
+        finally:
+            secrets.GITHUB_TOKEN = saved
+        with Server(lambda request: reply(limited, 403)):
+            fails(self, "gh: API rate limit exceeded for 203.0.113.7.", github.Client("octocat").profile())
+
     def test_pull_requests_include_every_page_and_keep_their_status(self):
         def item(number, state, draft, merged):
             return {"number": number, "title": "Change %d" % number,

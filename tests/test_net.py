@@ -1,8 +1,12 @@
 """net.py's fixes for the firmware's HTTP client."""
+import os
+import sys
+import tempfile
 import unittest
 from unittest import mock
 
 import support  # noqa: F401 - sets up paths and the fetch stand-in
+import github
 import net
 
 
@@ -34,6 +38,27 @@ class HeaderLines(unittest.TestCase):
         for line in (b"HTTP/1.1 200 OK\r\n", b"Content-Type: image/jpeg\r\n", b"Date: Wed, 23 Dec 2026 15:02:03 GMT\r\n",
                      b"x-empty:\r\n", b"1a2b\r\n", b"0\r\n", b"\r\n", b"\n"):
             self.assertEqual(read_line(line), line)
+
+
+class Secrets(unittest.TestCase):
+    def test_a_secrets_file_that_fails_to_run_stops_every_request_with_a_message_that_hides_its_values(self):
+        # MicroPython reports a token without quotes (or in curly quotes) as NameError: name '<the token>' isn't defined.
+        for text in ("GITHUB_TOKEN = ghp_unquoted\n", "GITHUB_TOKEN = \u201cghp_curly\u201d\n"):
+            with tempfile.TemporaryDirectory() as folder:
+                with open(os.path.join(folder, "secrets.py"), "w", encoding="utf-8") as file:
+                    file.write(text)
+                stub = sys.modules.pop("secrets")
+                sys.path.insert(0, folder)
+                try:
+                    self.assertEqual(net._load_secrets(), (None, net.BAD_SECRETS))
+                finally:
+                    sys.path.remove(folder)
+                    sys.modules["secrets"] = stub
+        with mock.patch.object(net, "secrets", None), mock.patch.object(net, "secrets_error", net.BAD_SECRETS):
+            for task in (github.Client("octocat").profile(), github.Client("octocat").calendar(2025)):
+                with self.assertRaises(github.GitHubError) as caught:
+                    support.run(task)
+                self.assertEqual(str(caught.exception), net.BAD_SECRETS)
 
 
 if __name__ == "__main__":
