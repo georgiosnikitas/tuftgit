@@ -4,7 +4,7 @@ import time
 
 _zones = None
 _rules = {}
-_path = ["/system/apps/gitpad/assets/tz.txt"]
+_path = ["/system/apps/tuftgit/assets/tz.txt"]
 
 
 def _load():

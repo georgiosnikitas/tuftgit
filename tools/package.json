@@ -1,7 +1,7 @@
 {
-  "name": "gitpad-tufty-tools",
+  "name": "tuftgit-tufty-tools",
   "private": true,
-  "description": "Review tooling for the GitPad Tufty 2350 app",
+  "description": "Review tooling for the Tuftgit Tufty 2350 app",
   "scripts": {
     "reference": "node reference.mjs",
     "device": "node device.mjs"

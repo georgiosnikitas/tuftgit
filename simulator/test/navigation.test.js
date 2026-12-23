@@ -52,7 +52,7 @@ function app(profileSetup) {
     githubClient: profileSetup?.githubClient,
     ResizeObserver: class { observe() {} }, setTimeout() {}, console, URL
   });
-  vm.runInContext(fs.readFileSync("gitpad.js", "utf8"), context);
+  vm.runInContext(fs.readFileSync("tuftgit.js", "utf8"), context);
   if (!profileSetup) vm.runInContext(`
     profile = { login: "octocat", name: "Octocat", avatar_url: "" };
     profileFile = {};

@@ -1,4 +1,4 @@
-# Catppuccin palettes exactly as defined in simulator/gitpad.css.
+# Catppuccin palettes exactly as defined in simulator/tuftgit.css.
 PALETTES = {
     "macchiato": {
         "base": 0x24273A, "mantle": 0x1E2030, "crust": 0x181926, "surface": 0x363A4F, "overlay": 0x555B76,

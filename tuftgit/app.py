@@ -1,5 +1,5 @@
-# GitPad application state, navigation, input and frame loop: a port of the
-# simulator's controller (simulator/gitpad.js: open/jump/load/back/control,
+# Tuftgit application state, navigation, input and frame loop: a port of the
+# simulator's controller (simulator/tuftgit.js: open/jump/load/back/control,
 # loadProfiles/loadProfile, ensureCalendar and the header clock/battery/Wi-Fi).
 import gc
 import time
@@ -14,11 +14,11 @@ import views
 from github import js, truthy
 
 try:
-    import gitpad_probe as probe  # written by the verification harness only
+    import tuftgit_probe as probe  # written by the verification harness only
 except ImportError:
     probe = None
 
-PROFILES_PATH = "/system/apps/gitpad/profiles.json"
+PROFILES_PATH = "/system/apps/tuftgit/profiles.json"
 AVATAR_PREFIX = "https://" + net.AVATARS
 SCROLL_STEP = 28
 REPEAT_DELAY = 400
@@ -38,7 +38,7 @@ def message(error, fallback):
         return str(error) or fallback
     if isinstance(error, MemoryError):
         return MEMORY_MESSAGE
-    print("GitPad error:", repr(error))
+    print("Tuftgit error:", repr(error))
     return fallback
 
 

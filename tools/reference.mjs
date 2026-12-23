@@ -12,11 +12,11 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const target = `http://127.0.0.1:${process.env.GITPAD_SIM_PORT || 4318}`;
+const target = `http://127.0.0.1:${process.env.TUFTGIT_SIM_PORT || 4318}`;
 const keyMap = { a: "a", b: "b", c: "c", up: "ArrowUp", down: "ArrowDown" };
 // Both captures share one fixed wall clock, zone and battery level so the header
 // and every date-derived value can be compared pixel for pixel.
-export const FIXED_NOW = process.env.GITPAD_NOW || "2026-12-22T16:21:00Z";
+export const FIXED_NOW = process.env.TUFTGIT_NOW || "2026-12-22T16:21:00Z";
 export const FIXED_ZONE = "Europe/Athens";
 export const FIXED_BATTERY = 0.8;
 

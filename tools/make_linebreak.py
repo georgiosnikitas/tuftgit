@@ -1,4 +1,4 @@
-"""Build GitPad's line-break data (gitpad/assets/linebreak.bin).
+"""Build Tuftgit's line-break data (tuftgit/assets/linebreak.bin).
 
 Chromium breaks a pair of ASCII characters with Blink's own table but hands
 every boundary next to a non-ASCII character to ICU, which applies the
@@ -13,7 +13,7 @@ Layout (big-endian):
   u16 n, n x (u24 first, u24 last, u8 class)   ranges whose class is not AL
   u16 m, m x (u24 first, u24 last)             East_Asian_Width F, W or H
 
-Class numbers follow CLASSES below (gitpad/linebreak.py uses the same order).
+Class numbers follow CLASSES below (tuftgit/linebreak.py uses the same order).
 
 Usage: python make_linebreak.py <LineBreak.txt> <EastAsianWidth.txt> <output>
 (Python's unicodedata must be Unicode 17 too: Python 3.15+.)

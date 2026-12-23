@@ -4,11 +4,11 @@ function githubClient(username) {
 
   async function local(path, params) {
     if (location.origin !== "http://127.0.0.1:4317") {
-      throw new Error("Start GitPad with npm start and open http://127.0.0.1:4317 for live data.");
+      throw new Error("Start Tuftgit with npm start and open http://127.0.0.1:4317 for live data.");
     }
     const response = await fetch(`/api/${path}?${new URLSearchParams(params)}`);
     const result = await response.json();
-    if (!response.ok) throw new Error(result.error || `Local GitPad server returned HTTP ${response.status}.`);
+    if (!response.ok) throw new Error(result.error || `Local Tuftgit server returned HTTP ${response.status}.`);
     return result;
   }
 
@@ -252,7 +252,7 @@ function githubClient(username) {
           { id: entry.id, ...(view.filter ? { filter: view.filter } : {}) }, (data) => {
             if (!data.node) return null;
             for (const item of data.node.items.nodes) {
-              if (item.fieldValues.pageInfo.hasNextPage) throw new Error("A project item has more than 100 fields; GitPad cannot group it accurately.");
+              if (item.fieldValues.pageInfo.hasNextPage) throw new Error("A project item has more than 100 fields; Tuftgit cannot group it accurately.");
             }
             return data.node.items;
           });

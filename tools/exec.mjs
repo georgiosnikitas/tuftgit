@@ -1,4 +1,4 @@
-// Runs a MicroPython snippet in the Badgeware WASM runtime (with the GitPad app
+// Runs a MicroPython snippet in the Badgeware WASM runtime (with the Tuftgit app
 // files installed) and prints its stdout; saves the framebuffer to out/exec.png.
 //   node exec.mjs snippet.py [seconds]
 import { chromium } from "playwright";

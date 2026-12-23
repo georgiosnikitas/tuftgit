@@ -1,12 +1,12 @@
-// Runs the GitPad Tufty app inside the official Badgeware WASM runtime (the
+// Runs the Tuftgit Tufty app inside the official Badgeware WASM runtime (the
 // same MicroPython + picovector build as the online simulator) and captures the
 // 320x240 framebuffer, so it can be compared with the browser simulator.
 //
 //   node device.mjs <name> [key ...]      keys: a b c up down home, wait:<ms>,
 //                                         hold:<key>:<ms>, theme:latte
 //
-// Writes out/dev-<name>.png. The app's files come from ../gitpad and are
-// installed at /system/apps/gitpad; harness shims replace the firmware modules
+// Writes out/dev-<name>.png. The app's files come from ../tuftgit and are
+// installed at /system/apps/tuftgit; harness shims replace the firmware modules
 // the WASM build lacks (fetch, wifi, secrets). Network calls go through /proxy,
 // which adds the GitHub token server-side (from `gh auth token`).
 import { chromium } from "playwright";
@@ -18,9 +18,9 @@ import { fileURLToPath } from "node:url";
 import { FIXED_NOW, FIXED_BATTERY } from "./reference.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const appRoot = path.resolve(here, "../gitpad");
+const appRoot = path.resolve(here, "../tuftgit");
 const runtime = path.join(here, ".cache/bwsim");
-const port = Number(process.env.GITPAD_DEVICE_PORT || 4319);
+const port = Number(process.env.TUFTGIT_DEVICE_PORT || 4319);
 const allowedHosts = new Set(["api.github.com", "github.com", "avatars.githubusercontent.com"]);
 const mime = { ".js": "text/javascript", ".mjs": "text/javascript", ".wasm": "application/wasm",
   ".json": "application/json", ".html": "text/html; charset=utf-8" };
@@ -102,7 +102,7 @@ async function walk(dir, base = dir) {
 export async function appFiles(extra = {}) {
   const files = [];
   for (const rel of await walk(appRoot)) {
-    files.push({ name: `/system/apps/gitpad/${rel.split(path.sep).join("/")}`,
+    files.push({ name: `/system/apps/tuftgit/${rel.split(path.sep).join("/")}`,
       base64: (await readFile(path.join(appRoot, rel))).toString("base64") });
   }
   const shims = path.join(here, "harness/shims");
@@ -118,7 +118,7 @@ export async function appFiles(extra = {}) {
     "    print('@@IDLE', seq)",
     ""
   ].join("\n");
-  files.push({ name: "/gitpad_probe.py", base64: Buffer.from(probe).toString("base64") });
+  files.push({ name: "/tuftgit_probe.py", base64: Buffer.from(probe).toString("base64") });
   return files;
 }
 
@@ -128,7 +128,7 @@ export async function openDevice(browser, options = {}) {
   await page.goto(`http://127.0.0.1:${port}/harness/`);
   await page.waitForFunction(() => window.harness?.ready, null, { timeout: 60000 });
   const files = await appFiles(options);
-  await page.evaluate(({ files }) => window.harness.run('launch("/system/apps/gitpad")', files), { files });
+  await page.evaluate(({ files }) => window.harness.run('launch("/system/apps/tuftgit")', files), { files });
   await waitIdle(page, -1);
   return page;
 }
@@ -191,7 +191,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     for (const key of keys) await press(page, key);
     await mkdir(path.join(here, "out"), { recursive: true });
     await shoot(page, path.join(here, "out", `dev-${name}.png`));
-    if (process.env.GITPAD_STDOUT) console.log(await stdout(page));
+    if (process.env.TUFTGIT_STDOUT) console.log(await stdout(page));
     console.log(`dev-${name}: ${keys.join(" ")}`);
   } finally {
     await browser.close();

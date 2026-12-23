@@ -1,4 +1,4 @@
-# Screen content: a port of the simulator's render() switch (simulator/gitpad.js)
+# Screen content: a port of the simulator's render() switch (simulator/tuftgit.js)
 # onto ui.Layout. Each screen function adds blocks to a layout; row actions are
 # closures over the app object `A` (app.py), which owns navigation and loading.
 import ojson
@@ -579,7 +579,7 @@ def connection(A, L):
     if failed:
         title, message = "Connection paused", A.profile_message
     elif target:
-        title, message = "@" + target, "Fetching your profile and setting up GitPad."
+        title, message = "@" + target, "Fetching your profile and setting up Tuftgit."
     else:
         title, message = "Preparing your profile", "Reading your configured GitHub profiles."
     L.connection(title, message, failed, A.rendered_at)

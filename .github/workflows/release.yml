@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing tag to release (for example v0.1.0)
+        description: Existing tag to release (for example v0.2.0)
         required: true
 
 permissions:
@@ -28,7 +28,7 @@ jobs:
       actions: read
 
   release:
-    name: Build and publish gitpad.zip
+    name: Build and publish tuftgit.zip
     needs: [tests, codeql]
     runs-on: ubuntu-latest
     permissions:
@@ -45,13 +45,13 @@ jobs:
       - name: Build zip
         run: |
           mkdir -p dist
-          zip -r -X "dist/gitpad-${TAG}.zip" gitpad -x '*/__pycache__/*' '*.pyc' '*/.DS_Store'
-          (cd dist && sha256sum "gitpad-${TAG}.zip" > "gitpad-${TAG}.zip.sha256")
-          unzip -l "dist/gitpad-${TAG}.zip"
+          zip -r -X "dist/tuftgit-${TAG}.zip" tuftgit -x '*/__pycache__/*' '*.pyc' '*/.DS_Store'
+          (cd dist && sha256sum "tuftgit-${TAG}.zip" > "tuftgit-${TAG}.zip.sha256")
+          unzip -l "dist/tuftgit-${TAG}.zip"
 
       - uses: actions/attest-build-provenance@v4
         with:
-          subject-path: dist/gitpad-*.zip
+          subject-path: dist/tuftgit-*.zip
 
       - name: Publish GitHub release
         env:
@@ -60,5 +60,5 @@ jobs:
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" dist/* --clobber
           else
-            gh release create "$TAG" dist/* --verify-tag --title "GitPad $TAG" --generate-notes
+            gh release create "$TAG" dist/* --verify-tag --title "Tuftgit $TAG" --generate-notes
           fi

@@ -607,7 +607,7 @@ function connectionPanel(error = false) {
   copy.append(
     node("strong", "", error ? "Connection paused" : (profileTarget ? `@${profileTarget}` : "Preparing your profile")),
     node("span", "", error ? profileMessage :
-      (profileTarget ? "Fetching your profile and setting up GitPad." : "Reading your configured GitHub profiles."))
+      (profileTarget ? "Fetching your profile and setting up Tuftgit." : "Reading your configured GitHub profiles."))
   );
   const progress = node("span", "connection-progress");
   progress.append(node("i"), node("i"), node("i"));
@@ -858,7 +858,7 @@ async function loadProfiles() {
   profileTarget = undefined;
   setProfileStatus("Reading profiles.json…", true);
   try {
-    if (window.location.protocol === "file:") throw new Error("Open GitPad at http://127.0.0.1:4317/ after running npm start.");
+    if (window.location.protocol === "file:") throw new Error("Open Tuftgit at http://127.0.0.1:4317/ after running npm start.");
     const response = await fetch("profiles.json");
     if (!response.ok) throw new Error(`Could not read profiles.json (HTTP ${response.status}).`);
     profileConfig = readProfiles(await response.json());

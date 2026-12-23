@@ -1,4 +1,4 @@
-"""The PNGs GitPad ships must load on the badge. Its decoder (PNGdec in picovector) hands
+"""The PNGs Tuftgit ships must load on the badge. Its decoder (PNGdec in picovector) hands
 zlib every byte left in its 2 KB read buffer, whatever chunk the byte belongs to, so a small PNG
 split over several IDAT chunks fails with "cannot load PNG: corrupt or truncated data". The stock
 menu loads each app's icon.png at start-up, so one such icon stops the whole menu from booting."""

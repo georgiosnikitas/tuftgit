@@ -1,4 +1,4 @@
-# Networking for GitPad: a non-fatal Wi-Fi state machine, one keep-alive
+# Networking for Tuftgit: a non-fatal Wi-Fi state machine, one keep-alive
 # AsyncFetch per host driven from generator tasks, and a UTC clock set from the
 # HTTP Date header of GitHub's responses.
 import time

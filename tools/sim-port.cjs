@@ -3,7 +3,7 @@
 // requests are rewritten to that value before they reach its handler.
 const http = require("node:http");
 
-const port = Number(process.env.GITPAD_SIM_PORT || 4318);
+const port = Number(process.env.TUFTGIT_SIM_PORT || 4318);
 const createServer = http.createServer;
 
 http.createServer = function (handler) {
@@ -15,7 +15,7 @@ http.createServer = function (handler) {
   const listen = server.listen;
   server.listen = function (_port, host, callback) {
     return listen.call(this, port, host, () => {
-      console.log(`GitPad simulator (review copy): http://127.0.0.1:${port}`);
+      console.log(`Tuftgit simulator (review copy): http://127.0.0.1:${port}`);
       if (callback) callback();
     });
   };

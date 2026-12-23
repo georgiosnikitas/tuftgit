@@ -1,5 +1,5 @@
 {
-  "name": "gitpad",
+  "name": "tuftgit",
   "private": true,
   "scripts": {
     "start": "node server.js",

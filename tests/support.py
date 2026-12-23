@@ -1,4 +1,4 @@
-"""Run GitPad's modules under CPython: path and asset setup, stand-ins for the
+"""Run Tuftgit's modules under CPython: path and asset setup, stand-ins for the
 firmware's fetch module and secrets.py, and a fake transport for net.request."""
 import json
 import os
@@ -6,7 +6,7 @@ import sys
 import types
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-APP = os.path.join(ROOT, "gitpad")
+APP = os.path.join(ROOT, "tuftgit")
 ASSETS = os.path.join(APP, "assets")
 sys.path.insert(0, APP)
 
@@ -120,7 +120,7 @@ def import_ui():
 
     class Face(device_face):
         def __init__(self, path, mono):
-            super().__init__(path.replace("/system/apps/gitpad", APP), mono)
+            super().__init__(path.replace("/system/apps/tuftgit", APP), mono)
 
     text.Face = Face
     try:

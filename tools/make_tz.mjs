@@ -1,4 +1,4 @@
-// Builds gitpad/assets/tz.txt: every IANA zone name (and alias) the simulator's
+// Builds tuftgit/assets/tz.txt: every IANA zone name (and alias) the simulator's
 // Intl.DateTimeFormat accepts, with UTC offsets and en-US short zone names for
 // each period between 2024 and 2050.
 //
@@ -65,6 +65,6 @@ for (const name of [...names].sort()) {
   zones.push(`${name.toLowerCase()} ${sets.get(data)}`);
 }
 const lines = [...sets].map(([data, id]) => `@${id} ${data}`).concat(zones);
-const target = new URL("../gitpad/assets/tz.txt", import.meta.url);
+const target = new URL("../tuftgit/assets/tz.txt", import.meta.url);
 writeFileSync(target, lines.join("\n") + "\n");
 console.log(`${names.size} zones, ${sets.size} rule sets, ${lines.join("\n").length} bytes`);

@@ -4,7 +4,7 @@
 # assets/linebreak.bin (tools/make_linebreak.py).
 import struct
 
-PATH = "/system/apps/gitpad/assets/linebreak.bin"
+PATH = "/system/apps/tuftgit/assets/linebreak.bin"
 
 (AL, BA, B2, BB, BK, CB, CL, CM, CP, CR, EX, GL, HY, ID, IN, IS, LF, NL, NS, NU, OP, PO, PR,
  QU, QI, QF, RI, SP, SY, WJ, ZW, ZWJ, EB, EM, HH, HL, H2, H3, JL, JV, JT, AK, AP, AS, VI,

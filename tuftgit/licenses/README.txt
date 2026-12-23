@@ -1,4 +1,4 @@
-Third-party material bundled with GitPad for the Tufty 2350
+Third-party material bundled with Tuftgit for the Tufty 2350
 
 assets/sans.af, sans-bold.af, sans-black.af
     Glyph outlines from Inter (Regular, Bold, Black), converted to the

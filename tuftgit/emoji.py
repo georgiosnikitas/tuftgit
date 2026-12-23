@@ -1,10 +1,10 @@
-# Colour emoji for GitPad's text, following what the simulator's Chromium does
+# Colour emoji for Tuftgit's text, following what the simulator's Chromium does
 # with Apple Color Emoji: grapheme clusters picked by emoji presentation rules,
 # one square advance per cluster, and the square's placement on the baseline.
 # The artwork is the Noto Emoji strip pack built by tools/make_emoji.py.
 import struct
 
-PATH = "/system/apps/gitpad/assets/emoji.bin"
+PATH = "/system/apps/tuftgit/assets/emoji.bin"
 
 # Advance (= drawn square) for font sizes 5..24 px; the size itself from 25 px.
 _ADV = (6, 8, 9, 10, 11, 13, 14, 15, 16, 18, 19, 20, 21, 21, 22, 22, 23, 23, 24, 24)

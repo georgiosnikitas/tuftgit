@@ -1,7 +1,7 @@
 """profiles.json validation against the simulator's validateProfile/readProfiles.
 
 simulator_profiles.json holds [kind, JSON text, outcome] rows whose outcomes were
-produced by running the simulator's own functions (simulator/gitpad.js) in Node."""
+produced by running the simulator's own functions (simulator/tuftgit.js) in Node."""
 import json
 import os
 import unittest

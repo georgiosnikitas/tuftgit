@@ -1,11 +1,11 @@
-"""Build GitPad's colour emoji pack (gitpad/assets/emoji.bin).
+"""Build Tuftgit's colour emoji pack (tuftgit/assets/emoji.bin).
 
 The simulator draws emoji with the platform colour font Chromium resolves
 (Apple Color Emoji on macOS). That artwork may not be redistributed, so the
 badge ships the Noto Emoji images (googlefonts/noto-emoji, 2D/png/72) and the
 public-domain region-flags set from the same repository instead.
 
-Each emoji is stored once as a strip with every advance GitPad's text sizes
+Each emoji is stored once as a strip with every advance Tuftgit's text sizes
 produce (8/9/10/11/14/16 px text -> 10/11/13/14/18/20 px emoji) side by side,
 downscaled with Lanczos on premultiplied alpha, quantised to a 128-colour
 palette with transparency and saved as PNG, so the badge decodes it natively

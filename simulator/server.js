@@ -8,8 +8,8 @@ const origin = `http://127.0.0.1:${port}`;
 const files = new Map([
   ["/", ["index.html", "text/html; charset=utf-8"]],
   ["/index.html", ["index.html", "text/html; charset=utf-8"]],
-  ["/gitpad.css", ["gitpad.css", "text/css; charset=utf-8"]],
-  ["/gitpad.js", ["gitpad.js", "text/javascript; charset=utf-8"]],
+  ["/tuftgit.css", ["tuftgit.css", "text/css; charset=utf-8"]],
+  ["/tuftgit.js", ["tuftgit.js", "text/javascript; charset=utf-8"]],
   ["/github-data.js", ["github-data.js", "text/javascript; charset=utf-8"]],
   ["/profiles.json", ["profiles.json", "application/json; charset=utf-8"]],
   ["/node_modules/qrcode-generator/dist/qrcode.js", ["node_modules/qrcode-generator/dist/qrcode.js", "text/javascript; charset=utf-8"]]
@@ -281,7 +281,7 @@ async function publicRepoProjects(login, repo) {
     let cursor;
     let sortCursor;
     for (let pages = 0; ; pages++) {
-      if (pages === 100) throw new Error("This repository lists more public projects than GitPad can load.");
+      if (pages === 100) throw new Error("This repository lists more public projects than Tuftgit can load.");
       const params = new URLSearchParams({ query: `is:${state}` });
       if (cursor !== undefined) params.set("cursor", cursor);
       if (sortCursor !== undefined) params.set("sort_query_cursor", sortCursor);
@@ -544,4 +544,4 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-server.listen(port, "127.0.0.1", () => console.log(`GitPad: ${origin}`));
+server.listen(port, "127.0.0.1", () => console.log(`Tuftgit: ${origin}`));
