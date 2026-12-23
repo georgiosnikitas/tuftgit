@@ -85,7 +85,7 @@ The simulator draws with the Mac's system fonts. The badge draws with its own ve
 | [gitpad/assets/](gitpad/assets) | Fonts (`.af`), emoji, line-break data and time zones, built by the tools below. |
 | [gitpad/licenses/](gitpad/licenses) | Licences for the bundled fonts, emoji, Unicode data and the QR encoder. |
 | [simulator/](simulator) | The browser simulator the app is checked against. See [Browser simulator](#browser-simulator). |
-| [tests/](tests) | CPython tests: the data-client tests ported from the simulator, profile validation compared with the simulator's own functions, and text layout compared with measurements taken in Chromium. |
+| [tests/](tests) | CPython tests: the data-client tests ported from the simulator, profile validation compared with the simulator's own functions, text layout compared with measurements taken in Chromium, and the layout of the shipped PNGs. |
 | [tools/](tools) | Asset builders and the visual review tools. |
 
 Run the tests from this folder with Python 3.9 or newer. They need no packages:
@@ -146,3 +146,5 @@ node device.mjs repo c down a a
 | `python make_icons.py` | `gitpad/icons.py`, built from the simulator's SVG icons. |
 
 `make_fonts.py` needs fontTools, and `make_emoji.py` needs Pillow.
+
+Every PNG the app ships ([gitpad/icon.png](gitpad/icon.png) and the strips in `emoji.bin`) must have a single `IDAT` chunk. The badge's PNG decoder fails on a small file split over several chunks with `cannot load PNG: corrupt or truncated data`, and the stock menu loads each app's `icon.png` at start-up, so one such icon stops the menu from booting. [tests/test_assets.py](tests/test_assets.py) checks this. If you replace the icon, re-save it with Pillow, which writes a single chunk for an image this small.
