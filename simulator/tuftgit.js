@@ -51,6 +51,9 @@ let profileSequence = 0;
 let calendars = {};
 let githubStatus;
 let repositoryRefs = new Map();
+const coffeeUrl = "https://buymeacoffee.com/georgiosnikitas";
+// Screens that work without a loaded GitHub profile.
+const standalone = (kind) => kind === "menu" || kind === "coffee";
 
 function node(tag, className = "", text) {
   const element = document.createElement(tag);
@@ -300,20 +303,42 @@ function profileDetail() {
     identity.append(title);
   }
   identity.append(node("span", "share-hint", "Scan to open on GitHub"));
-  card.append(identity);
-  if (typeof qrcode === "function") {
-    const qr = qrcode(0, "M");
-    qr.addData(profileUrl);
-    qr.make();
-    const cellSize = Math.floor(148 / (qr.getModuleCount() + 8));
-    const graphic = node("span", "profile-qr");
-    graphic.role = "img";
-    graphic.setAttribute("aria-label", `QR code for ${profileUrl}`);
-    graphic.innerHTML = qr.createSvgTag({ cellSize, margin: cellSize * 4 });
-    card.append(graphic);
-  } else {
-    card.append(node("p", "hint", "QR encoder missing. Run npm ci and reload."));
-  }
+  card.append(identity, qrCode(profileUrl));
+  body.append(card);
+}
+
+function qrCode(url) {
+  if (typeof qrcode !== "function") return node("p", "hint", "QR encoder missing. Run npm ci and reload.");
+  const qr = qrcode(0, "M");
+  qr.addData(url);
+  qr.make();
+  const cellSize = Math.floor(148 / (qr.getModuleCount() + 8));
+  const graphic = node("span", "profile-qr");
+  graphic.role = "img";
+  graphic.setAttribute("aria-label", `QR code for ${url}`);
+  graphic.innerHTML = qr.createSvgTag({ cellSize, margin: cellSize * 4 });
+  return graphic;
+}
+
+function coffeeCup() {
+  const cup = node("img");
+  cup.src = "bmc-logo.svg";
+  cup.alt = "Buy Me a Coffee logo";
+  return cup;
+}
+
+function coffee() {
+  body.classList.add("coffee-share");
+  const card = node("div", "tile share-card coffee-card");
+  const pitch = node("div", "share-identity");
+  const logo = node("span", "coffee-logo");
+  logo.append(coffeeCup());
+  pitch.append(
+    logo,
+    node("h2", "", "Buy Me a Coffee"),
+    node("p", "coffee-pitch", "Tuftgit is brewed on late nights and strong coffee. Enjoying it? Fuel the next commit.")
+  );
+  card.append(pitch, qrCode(coffeeUrl));
   body.append(card);
 }
 
@@ -573,8 +598,15 @@ function menu() {
     row("Switch theme", theme === "macchiato" ? "Move to Latte" : "Move to Macchiato", "sun",
       () => setTheme(theme === "macchiato" ? "latte" : "macchiato")),
     row("Select profile", profile ? `Browsing @${profile.login}` : "Choose a configured profile", "user",
-      () => open("profiles"))
+      () => open("profiles")),
+    coffeeRow()
   ]);
+}
+
+function coffeeRow() {
+  const button = row("Buy Me a Coffee", "Support Tuftgit", "star", () => open("coffee"));
+  button.children[0].replaceChildren(coffeeCup());
+  return button;
 }
 
 function profilePicker() {
@@ -619,11 +651,11 @@ function connectionPanel(error = false) {
 function render(keepFocus = body.contains(document.activeElement)) {
   // Screen controls own their focus; direct screen interactions follow the selection.
   body.replaceChildren();
-  body.classList.remove("overview", "profile-share");
+  body.classList.remove("overview", "profile-share", "coffee-share");
   items = [];
   const { kind, section, data, title } = state.page;
   const sectionName = sections.find(([key]) => key === section)?.[1];
-  $("#screen-location").textContent = kind === "menu" ? "Menu" : kind === "profiles" ? "Profiles" : kind === "profile" ? "Profile" : sectionName;
+  $("#screen-location").textContent = kind === "menu" ? "Menu" : kind === "coffee" ? "Coffee" : kind === "profiles" ? "Profiles" : kind === "profile" ? "Profile" : sectionName;
   if (state.page.loading) {
     heading(state.page.loadingTitle);
     panel(node("p", "", "Loading from GitHub…"));
@@ -633,7 +665,7 @@ function render(keepFocus = body.contains(document.activeElement)) {
     rows([row("Retry", "Request this page again", "pulse", state.page.retry)]);
   } else if (kind === "profiles") {
     profilePicker();
-  } else if (!profile && kind !== "menu") {
+  } else if (!profile && !standalone(kind)) {
     const failed = !profileLoading;
     heading(failed ? "Connection interrupted" : "Connecting to GitHub", profileTarget ? `@${profileTarget}` : "PROFILE SETUP");
     body.append(connectionPanel(failed));
@@ -696,6 +728,7 @@ function render(keepFocus = body.contains(document.activeElement)) {
         () => openLoaded("records", label, () => github.security(data, category)))));
       break;
     case "menu": menu(); break;
+    case "coffee": coffee(); break;
     case "unavailable": unavailable(title, data.explanation); break;
     default: throw new Error(`Unknown screen: ${kind}`);
   }
@@ -864,7 +897,7 @@ function setProfileStatus(message = "", loading = false) {
   $("#browsing-profile").textContent = profile
     ? `Browsing @${profile.login}`
     : profileTarget ? `Browsing @${profileTarget}` : "Loading profile…";
-  if (state.page.kind === "profiles" || (!profile && state.page.kind !== "menu")) render();
+  if (state.page.kind === "profiles" || (!profile && !standalone(state.page.kind))) render();
 }
 
 async function loadProfiles() {

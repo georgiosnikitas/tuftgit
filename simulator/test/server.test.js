@@ -74,6 +74,10 @@ test("the localhost server serves the profile list without exposing other JSON f
   const { defaultProfile, profiles } = JSON.parse(list.body);
   assert.ok(profiles.some(({ username }) => username === defaultProfile));
   assert.equal((await get("/profile.example.json")).status, 404);
+  const logo = await get("/bmc-logo.svg");
+  assert.equal(logo.status, 200);
+  assert.equal(logo.headers["Content-Type"], "image/svg+xml");
+  assert.match(String(logo.body), /^<svg /);
 });
 
 test("GitHub proxy permits branch and tag lists and qualified refs only on contents", async () => {

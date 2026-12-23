@@ -96,7 +96,7 @@ function app(profileSetup) {
   };
 }
 
-test("startup reads the configured default and the last menu item switches profiles without changing it", async () => {
+test("startup reads the configured default and the Select profile menu item switches profiles without changing it", async () => {
   const config = {
     defaultProfile: "github",
     profiles: [{ username: "octocat" }, { username: "GitHub", timeZone: "Europe/Athens" }]
@@ -124,7 +124,7 @@ test("startup reads the configured default and the last menu item switches profi
   ui.evaluate('repositoryRefs.set("github/repo", "old-ref"); control("c")');
   ui.click("Switch theme");
   assert.equal(ui.evaluate("theme"), "latte");
-  assert.equal(ui.labels().at(-1), "Select profile");
+  assert.deepEqual(ui.labels().slice(-2), ["Select profile", "Buy Me a Coffee"]);
   ui.click("Select profile");
   assert.deepEqual(ui.labels(), ["@octocat", "@GitHub"]);
   ui.click("@octocat");
@@ -155,6 +155,27 @@ test("the device menu uses a concise MENU title", () => {
   const ui = app();
   ui.evaluate('open("menu")');
   assert.equal(ui.evaluate('$("#screen-body").querySelector("h2")?.textContent'), "MENU");
+});
+
+test("the last menu item opens a Buy Me a Coffee QR screen, even before a profile loads", () => {
+  const ui = app({});
+  ui.evaluate(`qrcode = () => ({
+    addData(url) { this.url = url; }, make() {}, getModuleCount: () => 33,
+    createSvgTag() { return "<svg data-url='" + this.url + "'></svg>"; }
+  })`);
+  ui.evaluate('control("c")');
+  assert.equal(ui.labels().at(-1), "Buy Me a Coffee");
+  ui.click("Buy Me a Coffee");
+  assert.equal(ui.kind(), "coffee");
+  assert.equal(ui.evaluate('$("#screen-location").textContent'), "Coffee");
+  assert.equal(ui.evaluate('$("#screen-body").querySelector("h2")?.textContent'), "Buy Me a Coffee");
+  const qr = ui.evaluate('$("#screen-body").children[0].children[1]');
+  assert.equal(qr["aria-label"], "QR code for https://buymeacoffee.com/georgiosnikitas");
+  assert.match(qr.innerHTML, /data-url='https:\/\/buymeacoffee\.com\/georgiosnikitas'/);
+  assert.deepEqual(ui.labels(), []);
+  assert.equal(ui.evaluate('$("#a-label").textContent'), "—");
+  ui.evaluate('control("b")');
+  assert.equal(ui.kind(), "menu");
 });
 
 test("the C footer action is shown as unavailable while the menu is open", () => {

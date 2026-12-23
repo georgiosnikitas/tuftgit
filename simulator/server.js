@@ -10,6 +10,7 @@ const files = new Map([
   ["/index.html", ["index.html", "text/html; charset=utf-8"]],
   ["/tuftgit.css", ["tuftgit.css", "text/css; charset=utf-8"]],
   ["/tuftgit.js", ["tuftgit.js", "text/javascript; charset=utf-8"]],
+  ["/bmc-logo.svg", ["bmc-logo.svg", "image/svg+xml"]],
   ["/github-data.js", ["github-data.js", "text/javascript; charset=utf-8"]],
   ["/profiles.json", ["profiles.json", "application/json; charset=utf-8"]],
   ["/node_modules/qrcode-generator/dist/qrcode.js", ["node_modules/qrcode-generator/dist/qrcode.js", "text/javascript; charset=utf-8"]]

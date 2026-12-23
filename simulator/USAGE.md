@@ -11,7 +11,7 @@ npm ci
 npm start
 ```
 
-Open <http://127.0.0.1:4317/>. Edit [profiles.json](profiles.json) to list the GitHub logins you want to browse, following [profile.example.json](profile.example.json). Set `defaultProfile` to one of the `username` values: Tuftgit opens that profile automatically at startup. To switch profiles, press **C** and choose **Select profile**, the last item in the device menu. Switching does not change the default; reload after editing the file.
+Open <http://127.0.0.1:4317/>. Edit [profiles.json](profiles.json) to list the GitHub logins you want to browse, following [profile.example.json](profile.example.json). Set `defaultProfile` to one of the `username` values: Tuftgit opens that profile automatically at startup. To switch profiles, press **C** and choose **Select profile** in the device menu. Switching does not change the default; reload after editing the file.
 
 Each profile can optionally set `timeZone` to an IANA zone such as `Europe/Athens` and `status` to override the GitHub status. Tuftgit does not guess time zones from locations.
 
@@ -34,6 +34,8 @@ Retry the affected repository screen after authorizing. GitHub may also require 
 Location and profile time are on Overview. Open the profile card to share the profile by QR code; the sharing screen shows the avatar, display name, and GitHub handle once. **Switch year** opens a year picker and returns directly to Overview after selection. The header shows browser connectivity, battery if exposed by the browser, and browser-local time, in that order. Browsers do not expose Wi-Fi signal strength.
 
 Press **C** and choose **Switch theme** to change between Macchiato and Latte.
+
+The last item in the device menu, **Buy Me a Coffee**, shows a QR code for <https://buymeacoffee.com/georgiosnikitas>. It works before a profile loads; press **B** to return to the menu.
 
 In a repository, open **Branches & tags**, then **Branches** or **Tags**, to choose a ref. Press **B** from its code root to return to the branch or tag list you chose it from. When **Code** is opened directly from the repository, **B** returns to the repository. The chosen ref stays selected for that repository during the current session until another profile is loaded or the selection is changed; nested folders and file previews use the same ref.
 
