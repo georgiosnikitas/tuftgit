@@ -58,7 +58,7 @@ The token stays on the badge and is sent only to `api.github.com`. Public pages 
 | UP / DOWN | Move to the previous or next item. An item cut off at the screen edge, or starting just past it, is selected and scrolled into view; longer content in between scrolls 28 px per press. Each press moves one step; holding repeats 600 ms after the move appears, then every 150 ms. |
 | A | Open the selected item. |
 | B | Go back. At the top level, this returns to Overview. |
-| C | Open the menu: Overview, Repositories, Projects, Discussions, Packages, Stars, Switch theme and Select profile. |
+| C | Open the menu: Overview, Repositories, Projects, Discussions, Packages, Stars, Switch theme, Select profile and Buy Me a Coffee. The last one shows a QR code for <https://buymeacoffee.com/georgiosnikitas> and works before a profile loads. |
 | HOME | Leave Tuftgit. |
 
 The footer shows the current A, B and C actions, as in the simulator.
@@ -86,7 +86,7 @@ The simulator draws with the Mac's system fonts. The badge draws with its own ve
 | Path | Contents |
 | --- | --- |
 | [tuftgit/](tuftgit) | The app. [app.py](tuftgit/app.py) holds state, input and the frame loop. [views.py](tuftgit/views.py) builds the screens, [ui.py](tuftgit/ui.py) renders them, [text.py](tuftgit/text.py) measures and wraps text (Blink's line breaking with UAX #14), [github.py](tuftgit/github.py) is the data client, and [profiles.py](tuftgit/profiles.py) validates `profiles.json`. |
-| [tuftgit/assets/](tuftgit/assets) | Fonts (`.af`), emoji, line-break data and time zones, built by the tools below. |
+| [tuftgit/assets/](tuftgit/assets) | Fonts (`.af`), emoji, line-break data, time zones and the Buy Me a Coffee logo, built by the tools below. |
 | [tuftgit/licenses/](tuftgit/licenses) | Licences for the bundled fonts, emoji, Unicode data and the QR encoder. |
 | [simulator/](simulator) | The browser simulator the app is checked against. See [Browser simulator](#browser-simulator). |
 | [tests/](tests) | CPython tests: the data-client tests ported from the simulator, profile validation compared with the simulator's own functions, text layout compared with measurements taken in Chromium, and the layout of the shipped PNGs. |
@@ -148,7 +148,8 @@ node device.mjs repo c down a a
 | `python make_linebreak.py LineBreak.txt EastAsianWidth.txt ../tuftgit/assets/linebreak.bin` | Line-break classes. Use the Unicode 17 files and Python 3.15 or newer. |
 | `node make_tz.mjs` | `tz.txt`, the time zones the simulator's `Intl` accepts. |
 | `python make_icons.py` | `tuftgit/icons.py`, built from the simulator's SVG icons. |
+| `node make_logo.mjs` | `bmc-logo.png`, the simulator's `bmc-logo.svg` rendered by Chromium at the coffee screen's 19×27 and the menu row's 10×14. |
 
 `make_fonts.py` needs fontTools, and `make_emoji.py` needs Pillow.
 
-Every PNG the app ships ([tuftgit/icon.png](tuftgit/icon.png) and the strips in `emoji.bin`) must have a single `IDAT` chunk. The badge's PNG decoder fails on a small file split over several chunks with `cannot load PNG: corrupt or truncated data`, and the stock menu loads each app's `icon.png` at start-up, so one such icon stops the menu from booting. [tests/test_assets.py](tests/test_assets.py) checks this. If you replace the icon, re-save it with Pillow, which writes a single chunk for an image this small.
+Every PNG the app ships ([tuftgit/icon.png](tuftgit/icon.png), `bmc-logo.png` and the strips in `emoji.bin`) must have a single `IDAT` chunk. The badge's PNG decoder fails on a small file split over several chunks with `cannot load PNG: corrupt or truncated data`, and the stock menu loads each app's `icon.png` at start-up, so one such icon stops the menu from booting. [tests/test_assets.py](tests/test_assets.py) checks this. If you replace the icon, re-save it with Pillow, which writes a single chunk for an image this small.

@@ -26,6 +26,11 @@ assets/tz.txt
     Intl API (ICU's copy of the public-domain IANA tz database;
     Unicode-License-v3.txt). Built by tools/make_tz.mjs.
 
+assets/bmc-logo.png
+    The Buy Me a Coffee cup logo, rasterised from simulator/bmc-logo.svg by
+    tools/make_logo.mjs. Buy Me a Coffee and its logo are trademarks of Buy Me
+    a Coffee; the logo is used only to link to the author's page.
+
 qr.py
     A port of qrcode-generator 2.0.4. MIT licence: qrcode-generator-MIT.txt.
 

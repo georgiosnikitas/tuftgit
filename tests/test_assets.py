@@ -32,15 +32,22 @@ def chunks(data, start):
 
 class PngAssets(unittest.TestCase):
     def test_launcher_icon(self):
-        with open(os.path.join(APP, "icon.png"), "rb") as handle:
+        self.check_png(os.path.join(APP, "icon.png"), 24, 24)
+
+    def test_coffee_logo(self):
+        # ui.logo() blits windows of this strip: the 19x27 logo at x 0 and the 10x14 one at x 19.
+        self.check_png(os.path.join(ASSETS, "bmc-logo.png"), 29, 27)
+
+    def check_png(self, path, expected_width, expected_height):
+        with open(path, "rb") as handle:
             data = handle.read()
         self.assertTrue(data.startswith(SIGNATURE))
         parts = chunks(data, 0)
         self.assertEqual(parts[0][0], b"IHDR")
         width, height, depth, color, _compression, _filter, interlace = struct.unpack(">IIBBBBB", parts[0][1])
-        self.assertEqual((width, height, depth, interlace), (24, 24, 8, 0))
+        self.assertEqual((width, height, depth, interlace), (expected_width, expected_height, 8, 0))
         idat = [body for kind, body in parts if kind == b"IDAT"]
-        self.assertEqual(len(idat), 1, "the badge cannot load an icon split over several IDAT chunks")
+        self.assertEqual(len(idat), 1, "the badge cannot load a PNG split over several IDAT chunks")
         self.assertEqual(len(zlib.decompress(idat[0])), height * (1 + width * BYTES_PER_PIXEL[color]))
 
     def test_emoji_strips(self):

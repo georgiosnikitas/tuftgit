@@ -298,7 +298,7 @@ class App:
         self.profile_message = text
         self.profile_loading = loading
         kind = self.state.page.kind
-        if kind == "profiles" or (self.profile is None and kind != "menu"):
+        if kind == "profiles" or (self.profile is None and not views.standalone(kind)):
             self.render()
 
     def read_profiles(self):

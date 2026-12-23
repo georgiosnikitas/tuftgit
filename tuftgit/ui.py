@@ -43,6 +43,9 @@ def set_theme(name):
         PEN[key] = color.rgb(*rgb(value))  # noqa: F821 - badgeware builtin
     PEN["white"] = color.rgb(255, 255, 255)  # noqa: F821
     PEN["black"] = color.rgb(0, 0, 0)  # noqa: F821
+    # Buy Me a Coffee yellow, and `color-mix(in srgb, #ffdd00 25%, transparent)`.
+    PEN["bmc"] = color.rgb(255, 221, 0)  # noqa: F821
+    PEN["bmc-glow"] = color.rgb(255, 221, 0, 64)  # noqa: F821
 
 
 def pen_alpha(name, amount):
@@ -150,6 +153,23 @@ def icon(name, x, y, size, pen, part_pens=None):
         screen.shape(item)  # noqa: F821
 
 
+_logo = []
+
+
+def logo(x, y, large):
+    """Blit the Buy Me a Coffee logo (assets/bmc-logo.png, built by tools/make_logo.mjs):
+    19x27 when `large`, else 10x14, with its top-left at x, y."""
+    if not _logo:
+        try:
+            with open(APP_DIR + "/assets/bmc-logo.png", "rb") as handle:
+                _logo.append(image.load(handle.read()))  # noqa: F821
+        except (OSError, ValueError, MemoryError):
+            _logo.append(None)
+    if _logo[0] is not None:
+        view = _logo[0].window(rect(0, 0, 19, 27) if large else rect(19, 0, 10, 14))  # noqa: F821
+        screen.blit(view, vec2(x, y))  # noqa: F821
+
+
 def radial(x0, y0, x1, y1, radius, at_x, at_y, pen_name, strength, stop):
     """CSS radial-gradient(ellipse at X% Y%, color-mix(c S%, transparent), transparent STOP)
     over the padding box (x0, y0)-(x1, y1); farthest-corner sizing."""
@@ -194,8 +214,9 @@ def _p_box(op, oy):
     fill(x0, y0, x1, y1, radius, PEN[border])
     fill(x0 + 1, y0 + 1, x1 - 1, y1 - 1, radius - 1, PEN["mantle"])
     if background:
-        at_x, at_y, strength, stop = background
-        radial(x0 + 1, y0 + 1, x1 - 1, y1 - 1, radius - 1, at_x, at_y, "purple", strength, stop)
+        at_x, at_y, strength, stop = background[:4]
+        tint = background[4] if len(background) > 4 else "purple"
+        radial(x0 + 1, y0 + 1, x1 - 1, y1 - 1, radius - 1, at_x, at_y, tint, strength, stop)
 
 
 def _p_reply_box(op, oy):
@@ -221,6 +242,24 @@ def _p_lane(op, oy):
 def _p_icon(op, oy):
     name, x, y, size, pen = op[3:]
     icon(name, snap(x), snap(y) + oy, size, PEN[pen])
+
+
+def _p_logo(op, oy):
+    x, y = op[3:]
+    logo(snap(x), snap(y) + oy, False)
+
+
+def _p_coffee_logo(op, oy):
+    # `.coffee-logo`: a 40px #ffdd00 circle with a 3px spread shadow, the logo centred in it.
+    x, y = op[3:]
+    x0, y0, x1, y1 = box_edges(x, y, 40, 40, oy)
+    cx = (x0 + x1) / 2
+    cy = (y0 + y1) / 2
+    screen.pen = PEN["bmc-glow"]  # noqa: F821
+    screen.shape(shape.circle(cx, cy, 23))  # noqa: F821
+    screen.pen = PEN["bmc"]  # noqa: F821
+    screen.shape(shape.circle(cx, cy, 20))  # noqa: F821
+    logo(snap(x + 10.5), snap(y + 6.5) + oy, True)
 
 
 def _p_avatar(op, oy):
@@ -495,7 +534,11 @@ class Layout:
         icon_x = x + 1 + (8 if lane else 6)
         icon_y = top + (space - 22) / 2
         self.op(icon_y, icon_y + 22, _p_fill, icon_x, icon_y, 22, 22, 5, "surface")
-        self.op(icon_y, icon_y + 22, _p_icon, symbol, icon_x + 4.5, icon_y + 4.5, 13, accent or "purple")
+        if symbol == "bmc":
+            # `.row-icon img`: the 10x14 logo centred in the 22px tile.
+            self.op(icon_y, icon_y + 22, _p_logo, icon_x + 6, icon_y + 4)
+        else:
+            self.op(icon_y, icon_y + 22, _p_icon, symbol, icon_x + 4.5, icon_y + 4.5, 13, accent or "purple")
         right = x + w - 1 - 6
         chevron_x = right - chevron_w
         chevron_y = top + (space - P_LINE) / 2
@@ -711,13 +754,45 @@ class Layout:
             y += 12.5
         for face, runs, ty, lh, size, pen, spacing in identity:
             self.runs(face, runs, 19, ty, lh, size, pen, spacing)
+        self.qr(top + 9, modules)
+        self.y = top + height
+
+    def qr(self, top, modules):
+        """`.profile-qr`: the 148px code in the card's right column."""
         if modules is not None:
             count = len(modules)
             cell = 148 // (count + 8)
             offset = (148 - cell * (count + 8)) // 2 + cell * 4
-            self.op(top + 9, top + 157, _p_qr, 153, top + 9, modules, cell, offset)
+            self.op(top, top + 148, _p_qr, 153, top, modules, cell, offset)
         else:
-            self.text(SANS, "QR encoder missing. Run npm ci and reload.", 153, top + 9, 13, 10, "sub")
+            self.text(SANS, "QR encoder missing. Run npm ci and reload.", 153, top, 13, 10, "sub")
+
+    # -- Buy Me a Coffee card
+    def coffee(self, title, pitch, modules):
+        self.block("other")
+        top = self.y
+        # `.coffee-card { height: 100% }`: it fills the 191px body, which never scrolls.
+        height = VIEW_H - 2 * self.padding
+        self.op(top, top + height, _p_box, 10, top, 300, height, 6, None, (0.0, 0.0, 0.22, 0.65, "peach"))
+        # `.share-identity` is a 148px grid level with the QR code, rows `minmax(0,1fr) auto auto`
+        # with 5px gaps: the title and pitch sit at the bottom, and the logo's -5px bottom margin
+        # centres it between the top of the code and the title.
+        title_lines = layout(BOLD, title, 16, fit(BOLD, title, 16, 126, -0.035), -0.035)
+        pitch_line = line(10, 1.3)
+        pitch_lines = layout(SANS, pitch, 10, fit(SANS, pitch, 10, 126))
+        free = 148 - len(title_lines) * H2_LINE - len(pitch_lines) * pitch_line - 10
+        y = top + 9
+        logo_y = y + (free - 35) / 2
+        self.op(logo_y - 3, logo_y + 43, _p_coffee_logo, 19 + (126 - 40) / 2, logo_y)
+        y += free + 5
+        for runs in title_lines:
+            self.runs(BOLD, runs, 19, y, H2_LINE, 16, "text", -0.035)
+            y += H2_LINE
+        y += 5
+        for runs in pitch_lines:
+            self.runs(SANS, runs, 19, y, pitch_line, 10, "text")
+            y += pitch_line
+        self.qr(top + 9, modules)
         self.y = top + height
 
     # -- connection panel

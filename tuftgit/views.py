@@ -15,6 +15,13 @@ SECTIONS = (
 )
 ELLIPSIS = "\u2026"
 DOT = " \u00b7 "
+COFFEE_URL = "https://buymeacoffee.com/georgiosnikitas"
+COFFEE_PITCH = "Tuftgit is brewed on late nights and strong coffee. Enjoying it? Fuel the next commit."
+
+
+def standalone(kind):
+    """Screens that work before a profile loads."""
+    return kind == "menu" or kind == "coffee"
 
 
 def section_name(key):
@@ -551,7 +558,12 @@ def menu(A, L):
                  lambda: A.set_theme("latte" if A.theme == "macchiato" else "macchiato"), None, None))
     rows.append(("Select profile", "Browsing @" + text(js(A.profile, "login")) if A.profile is not None
                  else "Choose a configured profile", "user", _opener(A, "profiles", None), None, None))
+    rows.append(("Buy Me a Coffee", "Support Tuftgit", "bmc", _opener(A, "coffee", None), None, None))
     L.rows(rows)
+
+
+def coffee(A, L):
+    L.coffee("Buy Me a Coffee", COFFEE_PITCH, A.qr_modules(COFFEE_URL))
 
 
 def _load_profile(A, entry):
@@ -604,6 +616,8 @@ def render(A):
     L = ui.Layout()
     if kind == "menu":
         location = "Menu"
+    elif kind == "coffee":
+        location = "Coffee"
     elif kind == "profiles":
         location = "Profiles"
     elif kind == "profile":
@@ -619,8 +633,10 @@ def render(A):
         L.rows([("Retry", "Request this page again", "pulse", page.retry, None, None)])
     elif kind == "profiles":
         profile_picker(A, L)
-    elif A.profile is None and kind != "menu":
+    elif A.profile is None and not standalone(kind):
         connection(A, L)
+    elif kind == "coffee":
+        coffee(A, L)
     elif kind == "overview":
         overview(A, L)
     elif kind == "profile":
