@@ -1,5 +1,16 @@
 # GitPad for the Tufty 2350
 
+[![CI workflow status on main](https://github.com/georgiosnikitas/gitpad/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/georgiosnikitas/gitpad/actions/workflows/ci.yml)
+[![CodeQL workflow status on main](https://github.com/georgiosnikitas/gitpad/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/georgiosnikitas/gitpad/actions/workflows/codeql.yml)
+[![Advanced Security enabled](https://img.shields.io/badge/Advanced%20Security-enabled-brightgreen)](https://github.com/georgiosnikitas/gitpad/security)
+[![Release workflow status](https://github.com/georgiosnikitas/gitpad/actions/workflows/release.yml/badge.svg?event=push)](https://github.com/georgiosnikitas/gitpad/actions/workflows/release.yml)
+[![Tests: unittest and node:test](https://img.shields.io/badge/Tests-unittest%20%2B%20node%3Atest-blue)](tests/)
+[![Hardware: Pimoroni Badgeware Tufty 2350](https://img.shields.io/badge/Hardware-Pimoroni%20Badgeware%20Tufty%202350-c51a4a)](https://shop.pimoroni.com/products/tufty-2350)
+[![Programming language: Python (MicroPython)](https://img.shields.io/badge/Programming%20language-Python%20%28MicroPython%29-3776ab)](gitpad/)
+[![Simulator: JavaScript (Node.js)](https://img.shields.io/badge/Simulator-JavaScript%20%28Node.js%29-5fa04e)](simulator/)
+[![Data: GitHub API](https://img.shields.io/badge/Data-GitHub%20API-181717?logo=github)](https://docs.github.com/en/graphql)
+[![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-support-ffdd00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/georgiosnikitas)
+
 GitPad lets you browse GitHub profiles on the [Pimoroni Tufty 2350](https://github.com/pimoroni/tufty2350) badge. It is a MicroPython port of the [browser simulator](simulator/USAGE.md): the screens, navigation, layout, text wrapping, messages and data rules are the same, and the app was checked screen by screen against the simulator.
 
 ## Install
@@ -73,6 +84,7 @@ The simulator draws with the Mac's system fonts. The badge draws with its own ve
 | [gitpad/](gitpad) | The app. [app.py](gitpad/app.py) holds state, input and the frame loop. [views.py](gitpad/views.py) builds the screens, [ui.py](gitpad/ui.py) renders them, [text.py](gitpad/text.py) measures and wraps text (Blink's line breaking with UAX #14), [github.py](gitpad/github.py) is the data client, and [profiles.py](gitpad/profiles.py) validates `profiles.json`. |
 | [gitpad/assets/](gitpad/assets) | Fonts (`.af`), emoji, line-break data and time zones, built by the tools below. |
 | [gitpad/licenses/](gitpad/licenses) | Licences for the bundled fonts, emoji, Unicode data and the QR encoder. |
+| [simulator/](simulator) | The browser simulator the app is checked against. See [Browser simulator](#browser-simulator). |
 | [tests/](tests) | CPython tests: the data-client tests ported from the simulator, profile validation compared with the simulator's own functions, and text layout compared with measurements taken in Chromium. |
 | [tools/](tools) | Asset builders and the visual review tools. |
 
@@ -81,6 +93,18 @@ Run the tests from this folder with Python 3.9 or newer. They need no packages:
 ```sh
 python3 -m unittest discover -s tests
 ```
+
+### Browser simulator
+
+The [simulator](simulator) is a browser prototype of the app. It needs Node.js. Start the server from the `simulator` folder:
+
+```sh
+cd simulator
+npm ci
+npm start
+```
+
+Then open <http://127.0.0.1:4317/>. Run its tests with `npm test`. Edit [simulator/profiles.json](simulator/profiles.json) to choose the GitHub profiles to browse. See [simulator/USAGE.md](simulator/USAGE.md) for configuration, controls and GitHub permissions.
 
 ### Continuous integration and releases
 
