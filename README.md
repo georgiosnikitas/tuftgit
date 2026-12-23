@@ -118,7 +118,7 @@ To release, tag and push: `git tag -a v0.2.0 -m "GitPad v0.2.0" && git push orig
 
 ### Visual review
 
-The review tools run the app in the official Badgeware WASM runtime (the MicroPython and picovector build behind <https://try.badgewa.re>) and compare its framebuffer with the simulator, pixel by pixel. To set them up:
+The review tools run the app in the official Badgeware WASM runtime (the MicroPython and picovector build behind <https://try.badgewa.re>) and compare its framebuffer with the simulator, pixel by pixel. The runtime has no sockets, so the tools replace the firmware's `fetch` module with a stand-in: headers and body framing of real responses are not exercised there, only on the badge. To set them up:
 
 1. Run `npm ci` in `tools`.
 2. Mirror the runtime into `tools/.cache/bwsim`.

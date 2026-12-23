@@ -146,10 +146,23 @@ _clients = {}
 _busy = {}
 
 
+def _header_line(line):
+    """The firmware reads a header as `name, value = line.strip().split(": ", 1)`, which raises on an
+    empty value such as the avatars host's "x-github-tenant: ". Without the trailing space it skips the line."""
+    text = line.rstrip()
+    return text + b"\r\n" if text.endswith(b":") else line
+
+
+class _Fetch(fetch.AsyncFetch):
+    def _read_line(self):
+        line = yield from fetch.AsyncFetch._read_line(self)
+        return _header_line(line)
+
+
 def _client(host):
     client = _clients.get(host)
     if client is None:
-        client = _clients[host] = fetch.AsyncFetch(host, max_bytes=_MAX_BYTES[host], timeout=20)
+        client = _clients[host] = _Fetch(host, max_bytes=_MAX_BYTES[host], timeout=20)
         client.on_error(lambda _fetch: True)
     return client
 

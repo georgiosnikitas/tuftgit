@@ -16,6 +16,16 @@ class _AsyncFetch:
     ERROR = 2
     MAX_HEADER_BYTES = 4096
 
+    def __init__(self, host, **options):
+        pass
+
+    def on_error(self, handler):
+        pass
+
+    def _read_line(self):
+        yield from ()
+        return b""
+
 
 fetch = types.ModuleType("fetch")
 fetch.AsyncFetch = _AsyncFetch
