@@ -1,0 +1,8 @@
+{
+  "defaultProfile": "georgiosnikitas",
+  "profiles": [
+    { "username": "georgiosnikitas", "timeZone": "Europe/Athens" },
+    { "username": "torvalds" },
+    { "username": "octocat" }
+  ]
+}

@@ -1,0 +1,426 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const vm = require("node:vm");
+
+class Element {
+  constructor(tag = "") {
+    this.tag = tag;
+    this.children = [];
+    this.dataset = {};
+    this.style = { setProperty() {} };
+    this.classList = { add() {}, remove() {} };
+    this.scrollTop = 0;
+    this.scrollLeft = 0;
+    this.textContent = "";
+  }
+  append(...children) { this.children.push(...children); }
+  replaceChildren(...children) { this.children = children; }
+  setAttribute(name, value) { this[name] = value; }
+  getAttribute(name) { return this[name]; }
+  addEventListener() {}
+  contains() { return false; }
+  focus() {}
+  querySelector(tag) {
+    for (const child of this.children) {
+      if (!(child instanceof Element)) continue;
+      if (child.tag === tag) return child;
+      const found = child.querySelector(tag);
+      if (found) return found;
+    }
+    return null;
+  }
+}
+
+function app(profileSetup) {
+  const elements = new Map();
+  const document = {
+    body: new Element("body"),
+    documentElement: new Element("html"),
+    createElement: (tag) => new Element(tag),
+    querySelector: (selector) => {
+      if (selector === ".profile-time") return null;
+      if (!elements.has(selector)) elements.set(selector, new Element());
+      return elements.get(selector);
+    },
+    querySelectorAll: () => [],
+    addEventListener() {}
+  };
+  const context = vm.createContext({
+    document, window: { addEventListener() {}, location: { protocol: "http:" } }, navigator: { onLine: true },
+    fetch: profileSetup?.fetch ?? (() => new Promise(() => {})),
+    githubClient: profileSetup?.githubClient,
+    ResizeObserver: class { observe() {} }, setTimeout() {}, console, URL
+  });
+  vm.runInContext(fs.readFileSync("gitpad.js", "utf8"), context);
+  if (!profileSetup) vm.runInContext(`
+    profile = { login: "octocat", name: "Octocat", avatar_url: "" };
+    profileFile = {};
+    github = {
+      branches: async () => [{ kind: "branch", name: "feature/new" }],
+      tags: async () => [{ kind: "tag", name: "v1" }],
+      pullRequests: async () => [{
+        title: "Improve navigation", meta: "#42 · @octocat", badge: "Merged",
+        body: "Change details", note: "feature → main"
+      }],
+      folder: async (repo, path) => path ?
+        [{ type: "file", name: "readme.md", path: "docs/readme.md", size: 1 }] :
+        [{ type: "dir", name: "docs", path: "docs" }],
+      file: async () => ({ name: "readme.md", path: "repo/docs/readme.md", language: "Text", lines: ["hello"] })
+    };
+    state = { page: { kind: "repo", section: "repos", data: {
+      owner: "octocat", name: "repo", defaultBranch: "main", stars: 0,
+      url: "https://github.com/octocat/repo"
+    } }, index: 0 };
+    render(false);
+  `, context);
+  const evaluate = (code) => vm.runInContext(code, context);
+  return {
+    evaluate,
+    click: (title) => {
+      context.title = title;
+      evaluate(`{
+        const entry = items.find(({ button }) => button.querySelector("strong")?.textContent === title);
+        if (!entry) throw new Error("Missing button: " + title);
+        entry.action();
+      }`);
+    },
+    settle: () => new Promise((resolve) => setImmediate(resolve)),
+    labels: () => Array.from(evaluate('items.map(({ button }) => button.querySelector("strong")?.textContent)')),
+    kind: () => evaluate("state.page.kind"),
+    hasLinks: () => {
+      const containsLink = (element) => element.tag === "a" ||
+        element.children.some((child) => child instanceof Element && containsLink(child));
+      return containsLink(elements.get("#screen-body"));
+    }
+  };
+}
+
+test("startup reads the configured default and the last menu item switches profiles without changing it", async () => {
+  const config = {
+    defaultProfile: "github",
+    profiles: [{ username: "octocat" }, { username: "GitHub", timeZone: "Europe/Athens" }]
+  };
+  const requests = [];
+  const ui = app({
+    fetch: async (url) => {
+      assert.equal(url, "profiles.json");
+      return { ok: true, json: async () => config };
+    },
+    githubClient: (username) => ({
+      profile: async () => {
+        requests.push(username);
+        return { login: username.toLowerCase(), followers: 0, following: 0 };
+      },
+      calendar: async () => ({ days: {} })
+    })
+  });
+  await ui.evaluate("startup");
+  assert.deepEqual(requests, ["GitHub"]);
+  assert.equal(ui.kind(), "overview");
+  assert.equal(ui.evaluate("profileFile.timeZone"), "Europe/Athens");
+  assert.equal(ui.evaluate('$("#profile-status").textContent'), "");
+  assert.equal(ui.evaluate('$("#browsing-profile").textContent'), "Browsing @github");
+  ui.evaluate('repositoryRefs.set("github/repo", "old-ref"); control("c")');
+  ui.click("Switch theme");
+  assert.equal(ui.evaluate("theme"), "latte");
+  assert.equal(ui.labels().at(-1), "Select profile");
+  ui.click("Select profile");
+  assert.deepEqual(ui.labels(), ["@octocat", "@GitHub"]);
+  ui.click("@octocat");
+  await ui.settle();
+  assert.deepEqual(requests, ["GitHub", "octocat"]);
+  assert.equal(ui.kind(), "overview");
+  assert.equal(ui.evaluate("profile.login"), "octocat");
+  assert.equal(ui.evaluate("repositoryRefs.size"), 0);
+  assert.equal(ui.evaluate("profileConfig.defaultProfile.username"), "GitHub");
+});
+
+test("startup shows a profile-specific connection screen while GitHub is responding", async () => {
+  const config = { defaultProfile: "octocat", profiles: [{ username: "octocat" }] };
+  const ui = app({
+    fetch: async () => ({ ok: true, json: async () => config }),
+    githubClient: () => ({ profile: () => new Promise(() => {}) })
+  });
+  ui.evaluate("startup");
+  await ui.settle();
+  assert.equal(ui.evaluate('$("#browsing-profile").textContent'), "Browsing @octocat");
+  assert.equal(ui.evaluate('$("#screen-body").children[0].children[1].textContent'), "Connecting to GitHub");
+  assert.equal(ui.evaluate('$("#screen-body").children[1].className'), "connection-panel");
+  assert.equal(ui.evaluate('$("#screen-body").children[1].children[1].children[0].textContent'), "@octocat");
+  assert.deepEqual(ui.labels(), []);
+});
+
+test("the device menu uses a concise MENU title", () => {
+  const ui = app();
+  ui.evaluate('open("menu")');
+  assert.equal(ui.evaluate('$("#screen-body").querySelector("h2")?.textContent'), "MENU");
+});
+
+test("the C footer action is shown as unavailable while the menu is open", () => {
+  const ui = app();
+  ui.evaluate('control("c")');
+  assert.equal(ui.kind(), "menu");
+  assert.equal(ui.evaluate('$("#c-label").textContent'), "-");
+  ui.evaluate('state.index = 2; $("#screen-body").scrollTop = 42; control("c")');
+  assert.equal(ui.kind(), "menu");
+  assert.equal(ui.evaluate("state.index"), 2);
+  assert.equal(ui.evaluate('$("#screen-body").scrollTop'), 42);
+  ui.evaluate('control("b")');
+  assert.equal(ui.kind(), "repo");
+  assert.equal(ui.evaluate('$("#c-label").textContent'), "Menu");
+});
+
+test("a failed profile connection offers retry and profile selection", async () => {
+  const ui = app({
+    fetch: async () => ({ ok: true, json: async () => ({
+      defaultProfile: "octocat", profiles: [{ username: "octocat" }]
+    }) }),
+    githubClient: () => ({ profile: async () => { throw new Error("Network unavailable."); } })
+  });
+  ui.evaluate("startup");
+  await ui.settle();
+  assert.equal(ui.evaluate('$("#screen-body").children[1].className'), "connection-panel connection-error");
+  assert.equal(ui.evaluate('$("#screen-body").children[1].children[1].children[0].textContent'), "Connection paused");
+  assert.deepEqual(ui.labels(), ["Retry connection", "Select profile"]);
+});
+
+test("an invalid configured default shows an error and does not request a GitHub profile", async () => {
+  const requests = [];
+  const ui = app({
+    fetch: async () => ({ ok: true, json: async () => ({
+      defaultProfile: "missing", profiles: [{ username: "octocat" }]
+    }) }),
+    githubClient: (username) => requests.push(username)
+  });
+  await ui.evaluate("startup");
+  assert.deepEqual(requests, []);
+  assert.match(ui.evaluate('$("#profile-status").textContent'), /defaultProfile must match/);
+  ui.click("Select profile");
+  assert.deepEqual(ui.labels(), ["Retry"]);
+});
+
+for (const [category, ref] of [["Branches", "feature/new"], ["Tags", "v1"]]) {
+  test(`back from code returns to the selected ${category.toLowerCase()} list`, async () => {
+    const ui = app();
+    ui.click("Branches & tags");
+    ui.click(category);
+    await ui.settle();
+    ui.click(ref);
+    await ui.settle();
+    assert.equal(ui.kind(), "folder");
+    assert.deepEqual(ui.labels(), ["docs"]);
+    ui.click("docs");
+    await ui.settle();
+    ui.click("readme.md");
+    await ui.settle();
+    assert.equal(ui.kind(), "file");
+    ui.evaluate("back()");
+    assert.deepEqual(ui.labels(), ["readme.md"]);
+    ui.evaluate("back()");
+    assert.deepEqual(ui.labels(), ["docs"]);
+    ui.evaluate("back()");
+    assert.equal(ui.kind(), "refs");
+    assert.deepEqual(ui.labels(), [ref]);
+    ui.evaluate("back()");
+    assert.equal(ui.kind(), "ref-menu");
+    assert.deepEqual(ui.labels(), ["Branches", "Tags"]);
+    ui.evaluate("back()");
+    assert.equal(ui.kind(), "repo");
+    ui.click("Code");
+    await ui.settle();
+    assert.equal(ui.evaluate("state.page.data.ref.name"), ref);
+    ui.evaluate("back()");
+    assert.equal(ui.kind(), "repo");
+  });
+}
+
+test("back from Code's default branch root returns to the repository", async () => {
+  const ui = app();
+  ui.click("Code");
+  await ui.settle();
+  assert.deepEqual(ui.labels(), ["docs"]);
+  ui.evaluate("back()");
+  assert.equal(ui.kind(), "repo");
+});
+
+test("repository pull requests open a list and details and return to the repository", async () => {
+  const ui = app();
+  ui.click("Pull requests");
+  await ui.settle();
+  assert.equal(ui.kind(), "records");
+  assert.deepEqual(ui.labels(), ["Improve navigation"]);
+  ui.click("Improve navigation");
+  assert.equal(ui.kind(), "detail");
+  assert.equal(ui.evaluate("state.page.data.badge"), "Merged");
+  assert.equal(ui.evaluate("state.page.data.body"), "Change details");
+  ui.evaluate("back()");
+  assert.deepEqual(ui.labels(), ["Improve navigation"]);
+  ui.evaluate("back()");
+  assert.equal(ui.kind(), "repo");
+});
+
+test("repository issue details show the description, comments, and requested metadata sections", async () => {
+  const ui = app();
+  ui.evaluate(`
+    github.issues = async () => [{
+      title: "Fix navigation", meta: "#7 · @octocat", badge: "Open", body: "Issue description",
+      issueRef: { owner: "octocat", name: "repo", number: 7 }
+    }];
+    github.issueDetails = async () => ({
+      issueDetails: true, body: "Issue description", badge: "Open",
+      assignees: ["alice"], labels: ["bug"], type: "Bug", projects: ["Roadmap"],
+      milestone: "1.0", relationships: [{ title: "#8 Related issue", meta: "open" }],
+      development: [{ title: "#9 Fix", meta: "merged" }], participants: ["octocat", "alice"],
+      comments: [{ meta: "@alice · 2025-01-02", body: "Comment details", replies: [] }]
+    });
+  `);
+  ui.click("Issues");
+  await ui.settle();
+  ui.click("Fix navigation");
+  await ui.settle();
+  const text = JSON.parse(ui.evaluate(`JSON.stringify((() => {
+    const values = [];
+    const visit = (element) => {
+      if (["h2", "h3", "p", "span"].includes(element.tag) && element.textContent) values.push(element.textContent);
+      element.children.forEach(visit);
+    };
+    visit($("#screen-body"));
+    return values;
+  })())`));
+  for (const value of [
+    "Issue description", "Comments (1)", "Comment details", "Assignees", "@alice", "Labels", "bug",
+    "Type", "Bug", "Projects", "Roadmap", "Milestone", "1.0", "Relationships",
+    "#8 Related issue · open", "Development", "#9 Fix · merged", "Participants", "@octocat"
+  ]) assert.ok(text.includes(value), `Missing issue detail: ${value}`);
+});
+
+test("live discussions load and render nested comments in the detail screen", async () => {
+  const ui = app();
+  ui.evaluate(`
+    github.discussions = async () => [{
+      discussionId: "D_kwDOExample", title: "Question", meta: "octocat/repo · #1",
+      body: "Discussion body", note: "General · 1 comments"
+    }];
+    github.discussionComments = async () => [{
+      meta: "@octocat · 2025-01-02", body: "A useful answer", replies: [{
+        meta: "@alice · 2025-01-03", body: "A reply", replies: [{
+          meta: "@bob · 2025-01-04", body: "A nested reply", replies: []
+        }]
+      }]
+    }];
+    jump("discussions");
+  `);
+  await ui.settle();
+  ui.click("Question");
+  await ui.settle();
+  assert.equal(ui.kind(), "detail");
+  assert.equal(ui.evaluate("state.page.data.comments[0].replies[0].replies.length"), 1);
+  assert.deepEqual(JSON.parse(ui.evaluate(`JSON.stringify((() => {
+    const text = [];
+    const visit = (element) => {
+      if (["h3", "p"].includes(element.tag) && element.textContent) text.push(element.textContent);
+      element.children.forEach(visit);
+    };
+    visit($("#screen-body"));
+    return text;
+  })())`)), ["Discussion body", "General · 1 comments", "Comments (3)", "@octocat · 2025-01-02", "A useful answer", "@alice · 2025-01-03", "A reply", "@bob · 2025-01-04", "A nested reply"]);
+});
+
+test("project task cards load their description and all comments; draft cards stay local", async () => {
+  const ui = app();
+  ui.evaluate(`
+    const loaded = [];
+    github.taskDetails = async (task) => {
+      loaded.push(task.number);
+      return { body: "Task description", comments: [
+        { meta: "@octocat · 2025-01-02", body: "First comment", replies: [] },
+        { meta: "@ghost · 2025-01-03", body: "Second comment", replies: [] }
+      ] };
+    };
+    open("column", { title: "Todo", cards: [
+      { title: "Live task", meta: "open", task: { owner: "octocat", name: "repo", number: 7 } },
+      { title: "Draft task", body: "Draft description" }
+    ] });
+  `);
+  const text = () => JSON.parse(ui.evaluate(`JSON.stringify((() => {
+    const text = [];
+    const visit = (element) => {
+      if (["h3", "p"].includes(element.tag) && element.textContent) text.push(element.textContent);
+      element.children.forEach(visit);
+    };
+    visit($("#screen-body"));
+    return text;
+  })())`));
+  ui.click("Live task");
+  await ui.settle();
+  assert.equal(ui.kind(), "detail");
+  assert.deepEqual(text(), ["Task description", "Comments (2)", "@octocat · 2025-01-02", "First comment", "@ghost · 2025-01-03", "Second comment"]);
+  ui.evaluate("back()");
+  ui.click("Draft task");
+  assert.equal(ui.kind(), "detail");
+  assert.deepEqual(text(), ["Draft description"]);
+  assert.deepEqual(JSON.parse(ui.evaluate("JSON.stringify(loaded)")), [7]);
+});
+
+test("live packages load details on selection; imported packages remain local", async () => {
+  const ui = app();
+  ui.evaluate(`
+    github.packages = async () => [{ title: "Live", url: "https://github.com/users/octocat/packages/npm/package/live" }];
+    github.package = async (entry) => ({ ...entry, body: "Live description" });
+    jump("packages");
+  `);
+  await ui.settle();
+  ui.click("Live");
+  await ui.settle();
+  assert.equal(ui.kind(), "detail");
+  assert.equal(ui.evaluate("state.page.data.body"), "Live description");
+  ui.evaluate(`
+    profileFile.packages = [{ title: "Imported", body: "Imported description" }];
+    github.package = async () => { throw new Error("Imported packages must not be fetched"); };
+    jump("packages");
+  `);
+  await ui.settle();
+  ui.click("Imported");
+  assert.equal(ui.evaluate("state.page.data.body"), "Imported description");
+});
+
+test("package detail errors can be retried", async () => {
+  const ui = app();
+  ui.evaluate(`
+    let packageAttempts = 0;
+    github.packages = async () => [{ title: "Live", url: "https://github.com/users/octocat/packages/npm/package/live" }];
+    github.package = async (entry) => {
+      if (++packageAttempts === 1) throw new Error("Package unavailable");
+      return { ...entry, body: "Recovered description" };
+    };
+    jump("packages");
+  `);
+  await ui.settle();
+  ui.click("Live");
+  await ui.settle();
+  assert.equal(ui.evaluate("state.page.error"), "Package unavailable");
+  ui.click("Retry");
+  await ui.settle();
+  assert.equal(ui.evaluate("state.page.data.body"), "Recovered description");
+});
+
+test("empty profile Projects screen explains anonymous visibility", () => {
+  const ui = app();
+  ui.evaluate(`state = { page: { kind: "projects", data: [], section: "projects" }, index: 0 }; render(false)`);
+  assert.equal(
+    ui.evaluate('$("#screen-body").querySelector("p")?.textContent'),
+    "No public projects are listed for this profile. Private projects require authentication."
+  );
+});
+
+test("repository, profile and detail screens do not render outbound GitHub links", () => {
+  const ui = app();
+  assert.equal(ui.hasLinks(), false);
+  ui.evaluate('open("profile")');
+  assert.equal(ui.hasLinks(), false);
+  ui.evaluate('open("detail", { title: "Issue", body: "Details", url: "https://github.com/octocat/repo/issues/1" })');
+  assert.equal(ui.hasLinks(), false);
+  ui.evaluate('open("project", { title: "Project", url: "https://github.com/octocat/repo/projects/1", views: [] })');
+  assert.equal(ui.hasLinks(), false);
+});

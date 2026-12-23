@@ -1,0 +1,114 @@
+# GitPad for the Tufty 2350
+
+GitPad lets you browse GitHub profiles on the [Pimoroni Tufty 2350](https://github.com/pimoroni/tufty2350) badge. It is a MicroPython port of the [browser simulator](simulator/USAGE.md): the screens, navigation, layout, text wrapping, messages and data rules are the same, and the app was checked screen by screen against the simulator.
+
+## Install
+
+1. Connect the badge by USB and double-tap **RESET** on the back. A disk named `Tufty2350` appears.
+2. Copy the [gitpad](gitpad) folder into the disk's `apps` folder, so the app sits at `/system/apps/gitpad`.
+3. Edit `secrets.py` in the root of the disk:
+
+   ```python
+   WIFI_SSID = "your-network"
+   WIFI_PASSWORD = "your-password"
+   GITHUB_TOKEN = "ghp_..."        # see "GitHub token" below
+   TIME_ZONE = "Europe/Athens"     # optional: IANA zone for the header clock
+   # or, as used by the badge's clock app:
+   REGION = "eu"
+   TIMEZONE = 2
+   ```
+
+4. Edit `apps/gitpad/profiles.json` to choose the GitHub profiles to browse. The format and validation rules are the same as the simulator's [profiles.json](simulator/profiles.json): see [USAGE.md](simulator/USAGE.md) for `defaultProfile`, `timeZone`, `status` and the optional exports.
+5. Eject the disk safely. The badge restarts into the menu, where GitPad has its own icon.
+
+## GitHub token
+
+The simulator reads GitHub through the local `gh` CLI. The badge calls the GitHub REST and GraphQL APIs directly, using `GITHUB_TOKEN` from `secrets.py`.
+
+Use a classic personal access token with these scopes:
+- `repo` for private repositories and security alerts (`public_repo` is enough if you only need public data);
+- `read:org`, which the `gh` CLI also has by default;
+- `read:project` for repository projects and issue project memberships.
+
+Without `read:project`, GitPad falls back to public project pages, as the simulator does. Where that fallback fails, it shows *GitHub token needs read:project access. Add the read:project scope to GITHUB_TOKEN in secrets.py.* (the simulator's version of this message tells you to run `gh auth refresh` instead).
+
+GraphQL always needs a token. This covers contribution calendars, discussions, pull requests, repository projects and issue details. Without a token, those screens show GitHub's error, and REST screens use GitHub's anonymous rate limit.
+
+The token stays on the badge and is sent only to `api.github.com`. Public pages on `github.com` and avatars on `avatars.githubusercontent.com` are loaded without it. GitPad never writes to GitHub.
+
+## Controls
+
+| Button | Action |
+| --- | --- |
+| UP / DOWN | Move between items, or scroll toward off-screen content. Holding repeats after 400 ms, every 60 ms. |
+| A | Open the selected item. |
+| B | Go back. At the top level, this returns to Overview. |
+| C | Open the menu: Overview, Repositories, Projects, Discussions, Packages, Stars, Switch theme and Select profile. |
+| HOME | Leave GitPad. |
+
+The footer shows the current A, B and C actions, as in the simulator.
+
+## Differences from the simulator
+
+The simulator draws with the Mac's system fonts. The badge draws with its own vector fonts and runs on a microcontroller, so a few things differ:
+
+- **Fonts.** Text uses [Inter](https://github.com/rsms/inter) and [Courier Prime](https://github.com/quoteunquoteapps/CourierPrime) outlines. Each sans glyph keeps the advance width that SF Pro has in Chromium at the same size, so line breaks, wrapping and ellipsis points match the simulator; only glyph shapes differ.
+  - Kerning is not applied (differences under one pixel).
+  - Characters that the fonts do not cover, such as CJK, are not drawn.
+- **Emoji.** Emoji use the [Noto Emoji](https://github.com/googlefonts/noto-emoji) images instead of Apple Color Emoji, at the same size and position. Skin-tone variants are drawn as the base emoji.
+- **Header.**
+  - The Wi-Fi icon shows the badge's Wi-Fi connection.
+  - Battery comes from the badge's fuel gauge.
+  - The clock shows `--:--` until the first GitHub response sets the time. It then uses `TIME_ZONE`, or `TIMEZONE` with `REGION`'s daylight-saving rule, like the badge's clock app.
+- **Size limits.**
+  - Responses over 2 MB (256 KB for avatars) show *This GitHub response is too large for the badge to load.*
+  - A screen that does not fit in memory shows *Not enough memory to show this on the badge.*
+  - File previews keep the simulator's 200 KB limit.
+- **Wi-Fi.** The badge connects when the first request needs it. Each attempt gets up to 30 seconds, and a failed attempt is retried once. Wi-Fi errors (missing settings, wrong password, network not found, timeout) are shown where a GitHub error would be: at startup on the *Connection paused* screen, with Retry connection and Select profile; later, in the page's error panel.
+
+## Development
+
+| Path | Contents |
+| --- | --- |
+| [gitpad/](gitpad) | The app. [app.py](gitpad/app.py) holds state, input and the frame loop. [views.py](gitpad/views.py) builds the screens, [ui.py](gitpad/ui.py) renders them, [text.py](gitpad/text.py) measures and wraps text (Blink's line breaking with UAX #14), [github.py](gitpad/github.py) is the data client, and [profiles.py](gitpad/profiles.py) validates `profiles.json`. |
+| [gitpad/assets/](gitpad/assets) | Fonts (`.af`), emoji, line-break data and time zones, built by the tools below. |
+| [gitpad/licenses/](gitpad/licenses) | Licences for the bundled fonts, emoji, Unicode data and the QR encoder. |
+| [tests/](tests) | CPython tests: the data-client tests ported from the simulator, profile validation compared with the simulator's own functions, and text layout compared with measurements taken in Chromium. |
+| [tools/](tools) | Asset builders and the visual review tools. |
+
+Run the tests from this folder with Python 3.9 or newer. They need no packages:
+
+```sh
+python3 -m unittest discover -s tests
+```
+
+### Visual review
+
+The review tools run the app in the official Badgeware WASM runtime (the MicroPython and picovector build behind <https://try.badgewa.re>) and compare its framebuffer with the simulator, pixel by pixel. To set them up:
+
+1. Run `npm ci` in `tools`.
+2. Mirror the runtime into `tools/.cache/bwsim`.
+3. Create a Python virtual environment at `tools/.cache/venv` with Pillow.
+
+```sh
+# simulator review copy on :4318, next to the normal one on :4317
+cd simulator && node --require ../tools/sim-port.cjs server.js
+# from tools/: capture both sides after the same keys, then compare
+node reference.mjs repo c down a a
+node device.mjs repo c down a a
+.cache/venv/bin/python compare.py repo     # writes out/cmp-repo.png
+```
+
+`device.mjs` adds the token from `gh auth token` on the way out, so it never enters the runtime.
+
+### Rebuilding assets
+
+| Command (from `tools/`) | Output |
+| --- | --- |
+| `python make_fonts.py .cache/fonts ../gitpad/assets` | `sans`, `sans-bold`, `sans-black`, `mono` and `mono-bold` `.af` files. On macOS, these take their advance widths from SF Pro. |
+| `python make_emoji.py <noto-emoji checkout> <emoji-data.txt> ../gitpad/assets/emoji.bin` | The emoji pack. |
+| `python make_linebreak.py LineBreak.txt EastAsianWidth.txt ../gitpad/assets/linebreak.bin` | Line-break classes. Use the Unicode 17 files and Python 3.15 or newer. |
+| `node make_tz.mjs` | `tz.txt`, the time zones the simulator's `Intl` accepts. |
+| `python make_icons.py` | `gitpad/icons.py`, built from the simulator's SVG icons. |
+
+`make_fonts.py` needs fontTools, and `make_emoji.py` needs Pillow.

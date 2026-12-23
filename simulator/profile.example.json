@@ -1,0 +1,7 @@
+{
+  "defaultProfile": "octocat",
+  "profiles": [
+    { "username": "octocat" },
+    { "username": "github" }
+  ]
+}

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en" data-theme="macchiato">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>GitPad — GitHub in your pocket</title>
+  <link rel="stylesheet" href="gitpad.css">
+  <script defer src="node_modules/qrcode-generator/dist/qrcode.js"></script>
+  <script defer src="github-data.js"></script>
+  <script defer src="gitpad.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="wordmark"><span class="mark" data-icon="branch"></span> gitpad<span class="wordmark-dot">.</span></div>
+  </header>
+  <main class="studio">
+    <section class="intro" aria-labelledby="title">
+      <div class="eyebrow"><span class="signal"></span> INTERACTIVE PROTOTYPE</div>
+      <h1 id="title">GitHub in<br> your <em>pocket.</em></h1>
+      <p class="lede">Your profile, projects, and the code behind them. A GitHub reader designed for the tiny screen and tactile buttons of the Tufty 2350.</p>
+      <p id="profile-status" class="profile-status" role="status">Reading profiles.json…</p>
+    </section>
+
+    <section class="hardware" aria-label="Tufty 2350 simulator">
+      <div class="hardware-caption"><span><i></i> TUFTY 2350</span><span id="browsing-profile">Loading profile…</span></div>
+      <div class="badge">
+        <div class="screw tl" aria-hidden="true"></div><div class="screw tr" aria-hidden="true"></div>
+        <div class="screw bl" aria-hidden="true"></div><div class="screw br" aria-hidden="true"></div>
+        <div class="bezel">
+          <div class="viewport">
+            <section id="screen" class="screen" aria-label="GitPad screen">
+              <header class="screen-header">
+                <span class="screen-brand"><span data-icon="branch"></span> gitpad</span>
+                <span id="screen-location"></span>
+                <div class="screen-status" role="group" aria-label="Device status">
+                  <span class="wifi" role="img" aria-label="Connection status unavailable"><span data-icon="wifi"></span></span>
+                  <span class="battery" role="img" aria-label="Battery level unavailable">
+                    <span data-icon="battery"></span><span id="battery-level" aria-hidden="true">--%</span>
+                  </span>
+                  <time id="device-clock" aria-label="Local time"></time>
+                </div>
+              </header>
+              <div id="screen-body" class="screen-body" role="region"></div>
+              <footer class="screen-footer" aria-hidden="true">
+                <span><kbd>A</kbd><b id="a-label">Open</b></span><span><kbd>B</kbd>Back</span><span><kbd>C</kbd><span id="c-label">Menu</span></span>
+                <span class="scroll-hint">↑ ↓ <b>Move</b></span>
+              </footer>
+            </section>
+          </div>
+        </div>
+        <div class="control-deck" role="group" aria-label="Tufty controls">
+          <div class="control-group">
+            <div><button type="button" data-control="a" aria-label="A: Open">A</button><span>OPEN</span></div>
+            <div><button type="button" data-control="b" aria-label="B: Back">B</button><span>BACK</span></div>
+            <div><button type="button" data-control="c" aria-label="C: Menu">C</button><span>MENU</span></div>
+          </div>
+          <div class="control-group arrows">
+            <div><button type="button" data-control="up" aria-label="Move up">↑</button><span>UP</span></div>
+            <div><button type="button" data-control="down" aria-label="Move down">↓</button><span>DOWN</span></div>
+          </div>
+        </div>
+      </div>
+      <p id="announcement" class="sr-only" role="status" aria-atomic="true"></p>
+    </section>
+  </main>
+</body>
+</html>
