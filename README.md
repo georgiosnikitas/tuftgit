@@ -104,7 +104,7 @@ npm ci
 npm start
 ```
 
-Then open <http://127.0.0.1:4317/>. Run its tests with `npm test`. Edit [simulator/profiles.json](simulator/profiles.json) to choose the GitHub profiles to browse. See [simulator/USAGE.md](simulator/USAGE.md) for configuration, controls and GitHub permissions.
+Then open <http://127.0.0.1:4317/>. Run its tests with `npm test`. Once `npm ci` has run in `simulator`, `npm start` and `npm test` also work from the repository root. Edit [simulator/profiles.json](simulator/profiles.json) to choose the GitHub profiles to browse. See [simulator/USAGE.md](simulator/USAGE.md) for configuration, controls and GitHub permissions.
 
 ### Continuous integration and releases
 
