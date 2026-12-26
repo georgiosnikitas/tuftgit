@@ -98,6 +98,24 @@ test("GitHub proxy permits branch and tag lists and qualified refs only on conte
   assert.equal(calls.length, 4);
 });
 
+test("GitHub proxy permits paginated commit lists by ref and commit details only", async () => {
+  const { githubGet, calls } = proxyWithCalls();
+  const request = (path) => {
+    const url = new URL("http://127.0.0.1:4317/api/github");
+    url.searchParams.set("path", path);
+    return url;
+  };
+  const sha = "a".repeat(40);
+  await githubGet(request("/repos/octocat/repo/commits?sha=release%2Fv1%2Bfix&per_page=100&page=1"));
+  await githubGet(request(`/repos/octocat/repo/commits/${sha}`));
+  assert.equal(calls[0][3], "repos/octocat/repo/commits?sha=release%2Fv1%2Bfix&per_page=100&page=1");
+  assert.equal(calls[1][3], `repos/octocat/repo/commits/${sha}`);
+  await assert.rejects(githubGet(request("/repos/octocat/repo/commits/not-a-sha")), /Unsupported GitHub path/);
+  await assert.rejects(githubGet(request("/repos/octocat/repo/branches?sha=main")), /Unsupported GitHub query/);
+  await assert.rejects(githubGet(request("/repos/octocat/repo/commits?sha=")), /Unsupported GitHub query/);
+  assert.equal(calls.length, 2);
+});
+
 test("GitHub proxy permits repository pull request lists but not arbitrary pull routes", async () => {
   const { githubGet, calls } = proxyWithCalls();
   const request = (path) => {

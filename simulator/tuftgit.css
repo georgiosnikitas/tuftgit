@@ -169,6 +169,7 @@ h1 em { font-style:normal; color:var(--accent); }
 .line-number { flex:none; width:21px; padding-right:5px; text-align:right; color:var(--sub); user-select:none; }
 .code-line code { font:inherit; padding-right:5px; }
 .tok-keyword { color:var(--purple); }.tok-string { color:var(--green); }.tok-number { color:var(--peach); }.tok-comment { color:var(--sub); }
+.diff-add code { color:var(--green); }.diff-remove code { color:var(--red); }.diff-hunk code,.diff-meta code { color:var(--sub); }
 .control-deck { display:flex; justify-content:space-between; padding:11px 6px 0; }
 .control-group { display:flex; gap:clamp(9px,2vw,24px); }
 .control-group div { display:grid; justify-items:center; gap:4px; }

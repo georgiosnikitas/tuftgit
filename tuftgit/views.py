@@ -382,6 +382,9 @@ def repository(A, L, repo):
     links = (
         ("Code", "Files & folders" + DOT + label, "code", lambda: A.browse_folder(repo)),
         ("Branches & tags", label, "branch", _opener(A, "ref-menu", repo)),
+        ("Commits", "History" + DOT + label, "code",
+         lambda: A.open_loaded("commits", "Commits",
+                               lambda: _commit_page(A.github, repo, A.selected_ref(repo)))),
         ("Issues", "Open and closed tickets", "issue",
          lambda: A.open_loaded("records", "Issues", lambda: A.github.issues(repo))),
         ("Pull requests", "Open, closed and merged changes", "pull",
@@ -401,6 +404,16 @@ def repository(A, L, repo):
 def _refs(client, repo, kind):
     refs = yield from (client.branches(repo) if kind == "branch" else client.tags(repo))
     return {"repo": repo, "kind": kind, "refs": refs}
+
+
+def _commit_page(client, repo, ref, page=1):
+    result = yield from client.commits(repo, ref, page)
+    return _merged({"repo": repo, "ref": ref, "page": page}, result)
+
+
+def _commit_data(client, repo, sha):
+    commit = yield from client.commit(repo, sha)
+    return {"repo": repo, "commit": commit}
 
 
 def ref_menu(A, L, repo):
@@ -438,6 +451,64 @@ def ref_list(A, L, data):
                      "branch" if kind == "branch" else "tag", _pick_ref(A, repo, ref),
                      "SELECTED" if selected else "DEFAULT" if default else None, None))
     L.rows(rows)
+
+
+def commit_history(A, L, data):
+    repo = data["repo"]
+    ref = data["ref"]
+    entries = data["commits"]
+    L.heading("Commits", "%s%s%s" % (text(js(repo, "name")), DOT, ref_label(ref)))
+    if not entries and not data["hasMore"]:
+        L.panel([("p", "No commits returned.")])
+        return
+    rows = [(text(js(entry, "title")), hint(js(entry, "meta")), "code",
+             lambda entry=entry: A.open_loaded("commit", "Commit",
+                                                 lambda: _commit_data(A.github, repo, entry["sha"])), None, None)
+            for entry in entries]
+    if data["hasMore"] or data.get("moreError"):
+        page = A.state.page
+        title = "Loading older commits" if data.get("moreLoading") else \
+            "Retry loading older commits" if data.get("moreError") else "Load older commits"
+        rows.append((title, text(data.get("moreError") or "Show more of this ref's history"),
+                     "branch", lambda: A.load_more_commits(page), None, None))
+    L.rows(rows)
+
+
+def commit_detail(A, L, data):
+    repo = data["repo"]
+    commit = data["commit"]
+    L.heading("Commit", "%s%s%s" % (text(js(repo, "name")), DOT, commit["sha"][:7]))
+    L.panel([("p", commit["message"]), ("meta", "%s%s%s" % (commit["author"], DOT, commit["date"]))])
+    files = commit["files"]
+    if not files:
+        L.panel([("p", "No changed files returned.")])
+        return
+    L.rows([(text(js(file, "filename")),
+             "%s%s+%s / -%s" % (file["status"], DOT, file["additions"], file["deletions"]),
+             "code", _commit_file_action(A, repo, commit, file), None, None) for file in files])
+
+
+def _commit_file_action(A, repo, commit, file):
+    def action():
+        A.open_loaded("diff", text(file["filename"]), lambda: _file_diff(A.github, repo, commit, file))
+    return action
+
+
+def _file_diff(client, repo, commit, file):
+    lines = yield from client.commit_diff(repo, commit["sha"], file["filename"])
+    return {"repo": repo, "commit": commit, "file": file, "lines": lines}
+
+
+def file_diff(A, L, data):
+    file = data["file"]
+    commit = data["commit"]
+    L.heading(text(file["filename"]), "%s%s%s" % (commit["sha"][:7], DOT, file["status"]))
+    L.panel([("meta", "+%s additions%s-%s deletions" %
+              (file["additions"], DOT, file["deletions"]))])
+    if data["lines"] is None:
+        L.panel([("p", "GitHub did not provide a text diff for this file.")])
+        return
+    L.code(data["lines"], "Diff")
 
 
 def folder_data(client, repo, path, ref):
@@ -653,6 +724,12 @@ def render(A):
         ref_menu(A, L, data)
     elif kind == "refs":
         ref_list(A, L, data)
+    elif kind == "commits":
+        commit_history(A, L, data)
+    elif kind == "commit":
+        commit_detail(A, L, data)
+    elif kind == "diff":
+        file_diff(A, L, data)
     elif kind == "folder":
         folder(A, L, data)
     elif kind == "file":

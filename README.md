@@ -63,6 +63,8 @@ The token stays on the badge and is sent only to `api.github.com`. Public pages 
 
 The footer shows the current A, B and C actions, as in the simulator.
 
+In a repository, choose a branch under **Branches & tags** to set the selected ref. Return to the repository and open **Commits** to browse that ref's history. Select a commit and then a changed file to view its text diff; older commits load in pages. GitHub may not provide a text diff for some files.
+
 ## Differences from the simulator
 
 The simulator draws with the Mac's system fonts. The badge draws with its own vector fonts and runs on a microcontroller, so a few things differ:

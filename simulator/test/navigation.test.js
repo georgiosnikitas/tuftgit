@@ -288,6 +288,86 @@ for (const [category, ref] of [["Branches", "feature/new"], ["Tags", "v1"]]) {
   });
 }
 
+test("repository commit history follows the selected branch and opens text diffs", async () => {
+  const ui = app();
+  ui.evaluate(`
+    window.commitRequests = [];
+    window.commitAttempts = 0;
+    github.commits = async (repo, ref, page = 1) => {
+      window.commitRequests.push({ ref: ref.name, page });
+      if (page === 1) return {
+        commits: [{ sha: "a".repeat(40), title: "Improve navigation", meta: "@octocat · 2025-03-01" }],
+        hasMore: true
+      };
+      if (++window.commitAttempts === 1) throw new Error("Rate limited");
+      return {
+        commits: [{ sha: "b".repeat(40), title: "Earlier change", meta: "@octocat · 2025-02-01" }],
+        hasMore: false
+      };
+    };
+    github.commit = async (repo, sha) => ({
+      sha, message: "Improve navigation\\n\\nExplain the change.", author: "octocat", date: "2025-03-01",
+      files: [
+        { filename: "src/app.js", status: "modified", additions: 1, deletions: 1, patch: "@@ -1 +1 @@\\n-old\\n+new" },
+        { filename: "assets/logo.png", status: "modified", additions: 0, deletions: 0, patch: null }
+      ]
+    });
+  `);
+  ui.click("Branches & tags");
+  ui.click("Branches");
+  await ui.settle();
+  ui.click("feature/new");
+  await ui.settle();
+  ui.evaluate("back(); back(); back()");
+  assert.equal(ui.kind(), "repo");
+  ui.click("Commits");
+  await ui.settle();
+  assert.equal(ui.kind(), "commits");
+  assert.equal(ui.evaluate("state.page.data.ref.name"), "feature/new");
+  assert.deepEqual(ui.labels(), ["Improve navigation", "Load older commits"]);
+  ui.evaluate('$("#screen-body").scrollTop = 42');
+  ui.click("Load older commits");
+  await ui.settle();
+  assert.deepEqual(ui.labels(), ["Improve navigation", "Retry loading older commits"]);
+  assert.equal(ui.evaluate('items.at(-1).button.querySelector("small").textContent'), "Rate limited");
+  assert.equal(ui.evaluate('$("#screen-body").scrollTop'), 42);
+  ui.click("Retry loading older commits");
+  await ui.settle();
+  assert.deepEqual(JSON.parse(JSON.stringify(ui.evaluate("window.commitRequests.map(({ ref, page }) => [ref, page])"))),
+    [["feature/new", 1], ["feature/new", 2], ["feature/new", 2]]);
+  assert.deepEqual(ui.labels(), ["Improve navigation", "Earlier change"]);
+  assert.equal(ui.evaluate('$("#screen-body").scrollTop'), 42);
+  ui.click("Improve navigation");
+  await ui.settle();
+  assert.equal(ui.kind(), "commit");
+  assert.deepEqual(ui.labels(), ["src/app.js", "assets/logo.png"]);
+  ui.click("src/app.js");
+  assert.equal(ui.kind(), "diff");
+  assert.equal(ui.evaluate('$("#screen-body").querySelector("pre").children.map((line) => line.children[0].textContent).join("\\n")'),
+    "@@ -1 +1 @@\n-old\n+new");
+  ui.evaluate("back()");
+  ui.click("assets/logo.png");
+  assert.equal(ui.kind(), "diff");
+  assert.equal(ui.evaluate('$("#screen-body").querySelector("pre")'), null);
+  assert.equal(ui.evaluate('$("#screen-body").children[2].children[0].textContent'),
+    "GitHub did not provide a text diff for this file.");
+});
+
+test("tag commit history identifies the selected ref in the older-commits hint", async () => {
+  const ui = app();
+  ui.evaluate("github.commits = async () => ({ commits: [], hasMore: true })");
+  ui.click("Branches & tags");
+  ui.click("Tags");
+  await ui.settle();
+  ui.click("v1");
+  await ui.settle();
+  ui.evaluate("back(); back(); back()");
+  ui.click("Commits");
+  await ui.settle();
+  assert.equal(ui.evaluate('items.at(-1).button.querySelector("small").textContent'),
+    "Show more of this tag's history");
+});
+
 test("back from Code's default branch root returns to the repository", async () => {
   const ui = app();
   ui.click("Code");

@@ -133,13 +133,15 @@ async function githubGet(url) {
   if (!requested || !requested.startsWith("/") || requested.startsWith("//")) throw new Error("Invalid GitHub path.");
   const target = new URL(requested, "https://api.github.com");
   const userPath = /^\/users\/[A-Za-z0-9-]+(?:\/(?:repos|starred|events\/public))?$/;
-  const repoPath = /^\/repos\/[A-Za-z0-9-]+\/[A-Za-z0-9_.-]+(?:\/(?:contents(?:\/.*)?|branches|tags|issues(?:\/[1-9]\d{0,8}(?:\/(?:comments|timeline))?)?|pulls|actions\/runs(?:\/\d+\/jobs)?|languages|commits\/[a-fA-F0-9]{40}))?$/;
+  const repoPath = /^\/repos\/[A-Za-z0-9-]+\/[A-Za-z0-9_.-]+(?:\/(?:contents(?:\/.*)?|branches|tags|issues(?:\/[1-9]\d{0,8}(?:\/(?:comments|timeline))?)?|pulls|actions\/runs(?:\/\d+\/jobs)?|languages|commits(?:\/[a-fA-F0-9]{40})?))?$/;
   if (target.origin !== "https://api.github.com" || !(target.pathname === "/user" ||
       target.pathname === "/user/repos" || userPath.test(target.pathname) || repoPath.test(target.pathname))) {
     throw new Error("Unsupported GitHub path.");
   }
   const allowed = new Set(["sort", "per_page", "page", "state", "affiliation", "visibility"]);
   for (const [key, value] of target.searchParams) {
+    if (key === "sha" && target.pathname.endsWith("/commits") && value &&
+        value.length <= 255 && !/[\x00-\x1f\x7f]/.test(value)) continue;
     if (key === "ref" && /\/contents(?:\/|$)/.test(target.pathname) &&
         /^refs\/(?:heads|tags)\/[^\x00-\x1f\x7f]+$/.test(value) && value.length <= 1024) continue;
     if (!allowed.has(key) || !/^[A-Za-z0-9_,.-]+$/.test(value)) throw new Error("Unsupported GitHub query.");

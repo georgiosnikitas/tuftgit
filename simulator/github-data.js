@@ -394,6 +394,40 @@ function githubClient(username) {
       }
       return result.commit.message;
     },
+    commits: async (repository, ref, page = 1) => {
+      const items = await get(`${repoPath(repository)}/commits?sha=${encodeURIComponent(ref.name)}&per_page=100&page=${page}`);
+      return {
+        commits: items.map((item) => {
+          const message = item.commit?.message ?? "";
+          return {
+            sha: item.sha,
+            title: message.split(/\r?\n/, 1)[0].trim() || `Commit ${item.sha.slice(0, 7)}`,
+            meta: `${item.author?.login ?? item.commit?.author?.name ?? "Unknown author"} · ${date(item.commit?.author?.date)} · ${item.sha.slice(0, 7)}`,
+            url: item.html_url
+          };
+        }),
+        hasMore: items.length === 100
+      };
+    },
+    commit: async (repository, sha) => {
+      const result = await get(`${repoPath(repository)}/commits/${sha}`);
+      if (typeof result.commit?.message !== "string" || !result.commit.message.trim()) {
+        throw new Error("GitHub did not return this commit.");
+      }
+      return {
+        sha: result.sha,
+        message: result.commit.message,
+        author: result.author?.login ?? result.commit.author?.name ?? "Unknown author",
+        date: date(result.commit.author?.date),
+        files: (result.files ?? []).map((item) => ({
+          filename: item.filename,
+          status: item.status,
+          additions: item.additions ?? 0,
+          deletions: item.deletions ?? 0,
+          patch: typeof item.patch === "string" ? item.patch : null
+        }))
+      };
+    },
     branches: async (repository) => (await getPages(`${repoPath(repository)}/branches`)).map((item) => ({ kind: "branch", name: item.name })),
     tags: async (repository) => (await getPages(`${repoPath(repository)}/tags`)).map((item) => ({ kind: "tag", name: item.name })),
     folder: async (repository, path = "", ref) => {

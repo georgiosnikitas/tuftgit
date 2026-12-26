@@ -79,6 +79,8 @@ class Transport(unittest.TestCase):
             client = github.Client("octocat")
             for path in ("/repos/octocat/repo/branches?per_page=100&page=1",
                          "/repos/octocat/repo/tags?per_page=100&page=1",
+                         "/repos/octocat/repo/commits?sha=release%2Fv1%2Bfix&per_page=100&page=1",
+                         "/repos/octocat/repo/commits/" + "a" * 40,
                          "/repos/octocat/repo/contents/file?ref=refs%2Fheads%2Frelease%2Fv1%2Bfix",
                          "/repos/octocat/repo/contents/file?ref=refs%2Ftags%2Frelease%2Fv1",
                          "/repos/octocat/repo/pulls?state=all&per_page=100&page=1",
@@ -88,14 +90,18 @@ class Transport(unittest.TestCase):
                 run(client.get(path))
             for path, message in (("/repos/octocat/repo/issues?ref=refs%2Fheads%2Fmain", "Unsupported GitHub query."),
                                   ("/repos/octocat/repo/contents/file?ref=main", "Unsupported GitHub query."),
+                                  ("/repos/octocat/repo/branches?sha=main", "Unsupported GitHub query."),
+                                  ("/repos/octocat/repo/commits?sha=", "Unsupported GitHub query."),
                                   ("/repos/octocat/repo/pulls/42/merge", "Unsupported GitHub path."),
                                   ("/repos/octocat/repo/issues/7/labels", "Unsupported GitHub path."),
                                   ("/repos/octocat/repo/issues/0/comments", "Unsupported GitHub path."),
                                   ("//evil.example/repos", "Invalid GitHub path.")):
                 fails(self, message, client.get(path))
-        self.assertEqual(len(server.requests), 8)
-        self.assertTrue(server.paths[2].endswith("?ref=refs%2Fheads%2Frelease%2Fv1%2Bfix"))
-        self.assertTrue(server.paths[3].endswith("?ref=refs%2Ftags%2Frelease%2Fv1"))
+        self.assertEqual(len(server.requests), 10)
+        self.assertEqual(server.paths[2], "/repos/octocat/repo/commits?sha=release%2Fv1%2Bfix&per_page=100&page=1")
+        self.assertEqual(server.paths[3], "/repos/octocat/repo/commits/" + "a" * 40)
+        self.assertTrue(server.paths[4].endswith("?ref=refs%2Fheads%2Frelease%2Fv1%2Bfix"))
+        self.assertTrue(server.paths[5].endswith("?ref=refs%2Ftags%2Frelease%2Fv1"))
 
     def test_errors_read_as_the_gh_cli_reports_them(self):
         client = github.Client("octocat")
@@ -538,6 +544,66 @@ class Repository(unittest.TestCase):
         self.assertEqual((branches[0]["kind"], tags[0]["kind"]), ("branch", "tag"))
         self.assertEqual(branches[0]["name"], tags[0]["name"])
         self.assertEqual(server.paths[1], "/repos/octocat/repo/branches?per_page=100&page=2")
+
+    def test_commit_history_pages_are_limited_to_the_selected_ref(self):
+        def commit(index):
+            return {"sha": "%040x" % index,
+                    "commit": {"message": "Change %d\n\nDetails" % index,
+                               "author": {"name": "Octocat", "date": "2025-03-01T10:30:00Z"}},
+                    "author": {"login": "octocat"}}
+
+        def handler(request):
+            if request.params["page"] == "1":
+                return reply([commit(index) for index in range(100)])
+            return reply([commit(100)])
+
+        client = github.Client("octocat")
+        ref = {"kind": "branch", "name": "release/v1+fix"}
+        with Server(handler) as server:
+            first_page = run(client.commits(REPO, ref))
+            second_page = run(client.commits(REPO, ref, 2))
+        self.assertEqual(len(first_page["commits"]), 100)
+        self.assertEqual(first_page["commits"][0]["title"], "Change 0")
+        self.assertEqual(first_page["commits"][0]["meta"], "@octocat \u00b7 2025-03-01 \u00b7 0000000")
+        self.assertTrue(first_page["hasMore"])
+        self.assertEqual(second_page["commits"][0]["title"], "Change 100")
+        self.assertFalse(second_page["hasMore"])
+        self.assertEqual(server.paths, [
+            "/repos/octocat/repo/commits?sha=release%2Fv1%2Bfix&per_page=100&page=1",
+            "/repos/octocat/repo/commits?sha=release%2Fv1%2Bfix&per_page=100&page=2",
+        ])
+        fails(self, "Invalid branch name.", client.commits(REPO, {"name": "bad\nref"}))
+        for page in (0, None):
+            fails(self, "Invalid commit history page.", client.commits(REPO, {"name": "main"}, page))
+
+    def test_commit_details_and_file_diffs_keep_patch_data_only_for_the_selected_file(self):
+        sha = "a" * 40
+
+        def handler(_request):
+            return reply({"sha": sha,
+                          "commit": {"message": "Improve navigation\n\nExplain the behavior.",
+                                     "author": {"name": "Octocat", "date": "2025-03-01T10:30:00Z"}},
+                          "author": {"login": "octocat"},
+                          "files": [
+                              {"filename": "src/app.py", "status": "modified", "additions": 1, "deletions": 1,
+                               "patch": "@@ -1 +1 @@\n-old\n+new"},
+                              {"filename": "assets/logo.png", "status": "modified", "additions": 0, "deletions": 0},
+                          ]})
+
+        client = github.Client("octocat")
+        with Server(handler) as server:
+            commit = run(client.commit(REPO, sha))
+            patch = run(client.commit_diff(REPO, sha, "src/app.py"))
+            missing = run(client.commit_diff(REPO, sha, "assets/logo.png"))
+        self.assertEqual(commit["message"], "Improve navigation\n\nExplain the behavior.")
+        self.assertEqual(commit["author"], "octocat")
+        self.assertEqual(commit["files"][0], {
+            "filename": "src/app.py", "status": "modified", "additions": 1, "deletions": 1,
+        })
+        self.assertEqual(patch, ["@@ -1 +1 @@", "-old", "+new"])
+        self.assertIsNone(missing)
+        self.assertEqual(len(server.requests), 3)
+        fails(self, "Invalid commit SHA.", client.commit(REPO, "not-a-sha"))
 
     def test_folder_and_file_requests_keep_qualified_refs_and_cache_them_separately(self):
         def handler(request):

@@ -531,6 +531,59 @@ test("branches and tags paginate and retain their distinct types", async () => {
   assert.match(requests[1], /branches\?per_page=100&page=2/);
 });
 
+test("commit history pages use the selected ref and expose whether more commits remain", async () => {
+  const requests = [];
+  const client = clientWith((url) => {
+    const path = new URL(url.searchParams.get("path"), "https://api.github.com");
+    requests.push({ sha: path.searchParams.get("sha"), page: path.searchParams.get("page") });
+    const page = path.searchParams.get("page");
+    const items = page === "1" ? Array.from({ length: 100 }, (_, index) => ({
+      sha: index.toString(16).padStart(40, "0"),
+      commit: { message: `Change ${index}\n\nDetails`, author: { name: "Octocat", date: "2025-03-01T10:30:00Z" } },
+      author: { login: "octocat" }, html_url: `https://github.com/octocat/repo/commit/${index}`
+    })) : [{
+      sha: "f".repeat(40), commit: { message: "Older change", author: { name: "Octocat", date: "2025-02-01T10:30:00Z" } },
+      author: { login: "octocat" }, html_url: "https://github.com/octocat/repo/commit/older"
+    }];
+    return { data: items };
+  });
+  const repository = { owner: "octocat", name: "repo" };
+  const ref = { kind: "branch", name: "release/v1+fix" };
+  const firstPage = await client.commits(repository, ref);
+  assert.equal(firstPage.commits.length, 100);
+  assert.equal(firstPage.commits[0].title, "Change 0");
+  assert.equal(firstPage.commits[0].meta, "octocat · 2025-03-01 · 0000000");
+  assert.equal(firstPage.hasMore, true);
+  const secondPage = await client.commits(repository, ref, 2);
+  assert.equal(secondPage.commits[0].title, "Older change");
+  assert.equal(secondPage.hasMore, false);
+  assert.deepEqual(requests, [
+    { sha: "release/v1+fix", page: "1" },
+    { sha: "release/v1+fix", page: "2" }
+  ]);
+});
+
+test("commit details include changed-file patches and represent missing patches", async () => {
+  const sha = "a".repeat(40);
+  const client = clientWith((url) => {
+    assert.equal(url.searchParams.get("path"), `/repos/octocat/repo/commits/${sha}`);
+    return { data: {
+      sha,
+      commit: { message: "Improve navigation\n\nExplain the behavior.", author: { name: "Octocat", date: "2025-03-01T10:30:00Z" } },
+      author: { login: "octocat" },
+      files: [
+        { filename: "src/app.js", status: "modified", additions: 1, deletions: 1, patch: "@@ -1 +1 @@\n-old\n+new" },
+        { filename: "assets/logo.png", status: "modified", additions: 0, deletions: 0 }
+      ]
+    } };
+  });
+  const commit = await client.commit({ owner: "octocat", name: "repo" }, sha);
+  assert.equal(commit.message, "Improve navigation\n\nExplain the behavior.");
+  assert.equal(commit.author, "octocat");
+  assert.equal(commit.files[0].patch, "@@ -1 +1 @@\n-old\n+new");
+  assert.equal(commit.files[1].patch, null);
+});
+
 test("folder and file requests preserve qualified refs and cache them separately", async () => {
   const requests = [];
   const client = clientWith((url) => {

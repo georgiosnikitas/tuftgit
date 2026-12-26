@@ -872,6 +872,14 @@ def tokenize(value, language):
         if upto > plain:
             spans.append((plain, upto, "text"))
 
+    if language == "Diff":
+        if n:
+            pen = "sub" if value.startswith(("+++", "---")) else \
+                "green" if value.startswith("+") else "red" if value.startswith("-") else \
+                "purple" if value.startswith("@@") else "text"
+            return [(0, n, pen)]
+        return []
+
     i = 0
     if language == "Markdown":
         hashes = 0

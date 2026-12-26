@@ -283,6 +283,33 @@ class App:
 
         self.spawn(client.activity_commit(page.data["activityCommit"]), ok, err, fin)
 
+    def load_more_commits(self, page):
+        data = page.data
+        if data.get("moreLoading"):
+            return
+        data["moreLoading"] = True
+        data.pop("moreError", None)
+        self.state.scroll = self.scroll
+        self.render()
+        net.wifi.retry()
+        next_page = data["page"] + 1
+
+        def ok(result):
+            data["commits"].extend(result["commits"])
+            data["page"] = next_page
+            data["hasMore"] = result["hasMore"]
+
+        def err(error):
+            data["moreError"] = message(error, FALLBACK)
+
+        def fin():
+            data["moreLoading"] = False
+            if self.state.page is page:
+                self.state.scroll = self.scroll
+                self.render()
+
+        self.spawn(self.github.commits(data["repo"], data["ref"], next_page), ok, err, fin)
+
     def set_theme(self, name):
         self.theme = name
         ui.set_theme(name)

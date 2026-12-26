@@ -388,6 +388,77 @@ function refList({ repo, kind, refs }) {
   }));
 }
 
+function loadMoreCommits(data) {
+  if (data.moreLoading) return;
+  data.moreLoading = true;
+  delete data.moreError;
+  state.scroll = body.scrollTop;
+  state.left = body.scrollLeft;
+  render();
+  github.commits(data.repo, data.ref, data.page + 1).then(({ commits, hasMore }) => {
+    data.commits.push(...commits);
+    data.page++;
+    data.hasMore = hasMore;
+  }, (error) => {
+    data.moreError = error.message || "Unable to load more commits.";
+  }).finally(() => {
+    data.moreLoading = false;
+    if (state.page.kind === "commits" && state.page.data === data) {
+      state.scroll = body.scrollTop;
+      state.left = body.scrollLeft;
+      render();
+    }
+  });
+}
+
+function commitHistory(data) {
+  const { repo, ref, commits: entries } = data;
+  heading("Commits", `${repo.name} · ${refLabel(ref)}`);
+  if (!entries.length && !data.hasMore) {
+    panel(node("p", "", "No commits returned."));
+    return;
+  }
+  const commitRows = entries.map((entry) => row(entry.title, entry.meta, "code", () =>
+    openLoaded("commit", "Commit", async () => ({ repo, commit: await github.commit(repo, entry.sha) }))));
+  if (data.hasMore || data.moreError) {
+    commitRows.push(row(data.moreLoading ? "Loading older commits" :
+      data.moreError ? "Retry loading older commits" : "Load older commits",
+    data.moreError || `Show more of this ${ref.kind}'s history`, "branch", () => loadMoreCommits(data)));
+  }
+  rows(commitRows);
+}
+
+function commitDetail({ repo, commit }) {
+  heading("Commit", `${repo.name} · ${commit.sha.slice(0, 7)}`);
+  panel(node("p", "", commit.message), node("p", "meta", `${commit.author} · ${commit.date}`));
+  if (!commit.files.length) {
+    panel(node("p", "", "No changed files returned."));
+    return;
+  }
+  rows(commit.files.map((file) => row(file.filename,
+    `${file.status} · +${file.additions} / -${file.deletions}`, "code",
+    () => open("diff", { ...file, repo, sha: commit.sha }))));
+}
+
+function fileDiff(file) {
+  heading(file.filename, `${file.sha.slice(0, 7)} · ${file.status}`);
+  panel(node("p", "meta", `+${file.additions} additions · -${file.deletions} deletions`));
+  if (!file.patch) {
+    panel(node("p", "", "GitHub did not provide a text diff for this file."));
+    return;
+  }
+  const pre = node("pre", "tile code diff");
+  for (const line of file.patch.split(/\r?\n/)) {
+    const kind = line.startsWith("+++") || line.startsWith("---") ? "diff-meta" :
+      line.startsWith("+") ? "diff-add" : line.startsWith("-") ? "diff-remove" :
+        line.startsWith("@@") ? "diff-hunk" : "";
+    const lineElement = node("span", `code-line ${kind}`);
+    lineElement.append(node("code", "", line));
+    pre.append(lineElement);
+  }
+  body.append(pre);
+}
+
 function repository(repo) {
   heading(repo.name, repo.owner);
   panel(node("p", "", repo.description || "No description provided."));
@@ -401,6 +472,10 @@ function repository(repo) {
   const links = [
     ["Code", `Files & folders · ${refLabel(selectedRef(repo))}`, "code", () => browseFolder(repo)],
     ["Branches & tags", refLabel(selectedRef(repo)), "branch", () => open("ref-menu", repo)],
+    ["Commits", `History · ${refLabel(selectedRef(repo))}`, "code", () => {
+      const ref = selectedRef(repo);
+      openLoaded("commits", "Commits", async () => ({ repo, ref, page: 1, ...await github.commits(repo, ref) }));
+    }],
     ["Issues", "Open and closed tickets", "issue", () => openLoaded("records", "Issues", () => github.issues(repo))],
     ["Pull requests", "Open, closed and merged changes", "pull", () =>
       openLoaded("records", "Pull requests", () => github.pullRequests(repo))],
@@ -700,6 +775,9 @@ function render(keepFocus = body.contains(document.activeElement)) {
     case "repo": repository(data); break;
     case "ref-menu": refMenu(data); break;
     case "refs": refList(data); break;
+    case "commits": commitHistory(data); break;
+    case "commit": commitDetail(data); break;
+    case "diff": fileDiff(data); break;
     case "folder": folder(data); break;
     case "file": sourceFile(data); break;
     case "discussions":

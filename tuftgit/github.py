@@ -800,7 +800,7 @@ def _supported(path):
     if not rest or rest[0] == "contents":
         return True
     if len(rest) == 1:
-        return rest[0] in ("branches", "tags", "issues", "pulls", "languages")
+        return rest[0] in ("branches", "tags", "issues", "pulls", "languages", "commits")
     if rest[0] == "issues":
         return _issue_number(rest[1]) and (len(rest) == 2 or (len(rest) == 3 and rest[2] in ("comments", "timeline")))
     if rest[0] == "actions":
@@ -817,6 +817,9 @@ def _check_get(path):
         _fail("Unsupported GitHub path.")
     contents = "/contents/" in target.pathname + "/"
     for key, value in _parse_query(target.search[1:]):
+        if key == "sha" and target.pathname.endswith("/commits") and value and len(value) <= 255 and \
+                all(ord(ch) > 31 and ord(ch) != 127 for ch in value):
+            continue
         if (key == "ref" and contents and (value.startswith("refs/heads/") or value.startswith("refs/tags/")) and
                 len(value) > len("refs/tags/") + (value[5] == "h") and len(value) <= 1024 and
                 all(ord(ch) > 31 and ord(ch) != 127 for ch in value)):
@@ -1390,7 +1393,8 @@ class Client:
         return _parse(body)
 
     def _remember(self, path, body):
-        if len(body) > _CACHE_BUDGET // 2 or path in self._cache:
+        # Commit responses include every file patch; do not retain them on the badge.
+        if "/commits/" in path or len(body) > _CACHE_BUDGET // 2 or path in self._cache:
             return
         self._cache[path] = body
         self._order.append(path)
@@ -1480,6 +1484,82 @@ class Client:
         if not isinstance(message, str) or not ojson.js_trim(message):
             _fail("GitHub did not return a commit message.")
         return message
+
+    def commits(self, repository, ref, page=1):
+        name = js(ref, "name")
+        if not isinstance(name, str) or not name or len(name) > 255 or \
+                any(ord(ch) <= 31 or ord(ch) == 127 for ch in name):
+            _fail("Invalid branch name.")
+        if not isinstance(page, int) or isinstance(page, bool) or page < 1:
+            _fail("Invalid commit history page.")
+        path = "%s/commits?sha=%s&per_page=100&page=%d" % (
+            repo_path(repository["owner"], repository["name"]), encode_component(name), page)
+        items = yield from self.get(path)
+        if not isinstance(items, list):
+            _fail("Unexpected GitHub commit history response.")
+        entries = []
+        for item in items:
+            sha = js(item, "sha")
+            message = js(item, "commit", "message")
+            if not isinstance(sha, str) or len(sha) != 40 or not _chars(sha, _HEX):
+                _fail("GitHub returned an invalid commit.")
+            subject = message.split("\n", 1)[0].rstrip("\r") if isinstance(message, str) else ""
+            author = first(js(item, "author", "login"), js(item, "commit", "author", "name"), "Unknown author")
+            entries.append({
+                "sha": sha,
+                "title": subject or "Commit " + sha[:7],
+                "meta": "@%s \u00b7 %s \u00b7 %s" %
+                        (js_str(author), date(js(item, "commit", "author", "date")), sha[:7]),
+            })
+        return {"commits": entries, "hasMore": len(items) == 100}
+
+    def commit(self, repository, sha):
+        if not isinstance(sha, str) or len(sha) != 40 or not _chars(sha, _HEX):
+            _fail("Invalid commit SHA.")
+        result = yield from self.get("%s/commits/%s" % (
+            repo_path(repository["owner"], repository["name"]), sha))
+        message = js(result, "commit", "message")
+        if not isinstance(message, str) or not ojson.js_trim(message):
+            _fail("GitHub did not return this commit.")
+        files = js(result, "files")
+        if files is U:
+            files = []
+        if not isinstance(files, list):
+            _fail("Unexpected GitHub commit files response.")
+        author = first(js(result, "author", "login"), js(result, "commit", "author", "name"), "Unknown author")
+        return {
+            "sha": sha,
+            "message": message,
+            "author": js_str(author),
+            "date": date(js(result, "commit", "author", "date")),
+            "files": [{
+                "filename": js(item, "filename"),
+                "status": js(item, "status"),
+                "additions": item.get("additions", 0),
+                "deletions": item.get("deletions", 0),
+            } for item in files],
+        }
+
+    def commit_diff(self, repository, sha, filename):
+        if not isinstance(sha, str) or len(sha) != 40 or not _chars(sha, _HEX):
+            _fail("Invalid commit SHA.")
+        result = yield from self.get("%s/commits/%s" % (
+            repo_path(repository["owner"], repository["name"]), sha))
+        files = js(result, "files")
+        if not isinstance(files, list):
+            _fail("GitHub did not return this commit's changed files.")
+        for item in files:
+            if js(item, "filename") != filename:
+                continue
+            patch = js(item, "patch")
+            if not isinstance(patch, str):
+                return None
+            lines = patch.split("\n")
+            for index, value in enumerate(lines):
+                if value.endswith("\r"):
+                    lines[index] = value[:-1]
+            return lines
+        _fail("GitHub did not return this changed file.")
 
     # -- discussions -----------------------------------------------------
 
