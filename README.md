@@ -13,6 +13,8 @@
 
 Tuftgit lets you browse GitHub profiles on the [Pimoroni Tufty 2350](https://github.com/pimoroni/tufty2350) badge. It is a MicroPython port of the [browser simulator](simulator/USAGE.md): the screens, navigation, layout, text wrapping, messages and data rules are the same, and the app was checked screen by screen against the simulator.
 
+![Tuftgit running on a Tufty 2350 badge, showing the Overview screen for a GitHub profile](mockups/tuftgit%20city.jpeg)
+
 ## Install
 
 1. Connect the badge by USB and double-tap **RESET** on the back. A disk named `Tufty2350` appears.
