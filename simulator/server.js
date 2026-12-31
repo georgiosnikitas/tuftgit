@@ -284,7 +284,7 @@ async function publicRepoProjects(login, repo) {
     let cursor;
     let sortCursor;
     for (let pages = 0; ; pages++) {
-      if (pages === 100) throw new Error("This repository lists more public projects than Tuftgit can load.");
+      if (pages === 100) throw new Error("This repository lists more public projects than TuftGit can load.");
       const params = new URLSearchParams({ query: `is:${state}` });
       if (cursor !== undefined) params.set("cursor", cursor);
       if (sortCursor !== undefined) params.set("sort_query_cursor", sortCursor);
@@ -555,4 +555,4 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-server.listen(port, "127.0.0.1", () => console.log(`Tuftgit: ${origin}`));
+server.listen(port, "127.0.0.1", () => console.log(`TuftGit: ${origin}`));

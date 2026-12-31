@@ -1,4 +1,4 @@
-# Tuftgit for the Tufty 2350
+# TuftGit for the Tufty 2350
 
 [![CI workflow status on main](https://github.com/georgiosnikitas/tuftgit/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/georgiosnikitas/tuftgit/actions/workflows/ci.yml)
 [![CodeQL workflow status on main](https://github.com/georgiosnikitas/tuftgit/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/georgiosnikitas/tuftgit/actions/workflows/codeql.yml)
@@ -6,19 +6,19 @@
 [![Release workflow status](https://github.com/georgiosnikitas/tuftgit/actions/workflows/release.yml/badge.svg?event=push)](https://github.com/georgiosnikitas/tuftgit/actions/workflows/release.yml)
 [![Tests: unittest and node:test](https://img.shields.io/badge/Tests-unittest%20%2B%20node%3Atest-blue)](tests/)
 [![Hardware: Pimoroni Badgeware Tufty 2350](https://img.shields.io/badge/Hardware-Pimoroni%20Badgeware%20Tufty%202350-c51a4a)](https://shop.pimoroni.com/products/tufty-2350)
-[![Programming language: Python (MicroPython)](https://img.shields.io/badge/Programming%20language-Python%20%28MicroPython%29-3776ab)](tuftgit/)
+[![Programming language: Python (MicroPython)](https://img.shields.io/badge/Programming%20language-Python%20%28MicroPython%29-3776ab)](TuftGit/)
 [![Simulator: JavaScript (Node.js)](https://img.shields.io/badge/Simulator-JavaScript%20%28Node.js%29-5fa04e)](simulator/)
 [![Data: GitHub API](https://img.shields.io/badge/Data-GitHub%20API-181717?logo=github)](https://docs.github.com/en/graphql)
 [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-support-ffdd00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/georgiosnikitas)
 
-Tuftgit lets you browse GitHub profiles on the [Pimoroni Tufty 2350](https://github.com/pimoroni/tufty2350) badge. It is a MicroPython port of the [browser simulator](simulator/USAGE.md): the screens, navigation, layout, text wrapping, messages and data rules are the same, and the app was checked screen by screen against the simulator.
+TuftGit lets you browse GitHub profiles on the [Pimoroni Tufty 2350](https://github.com/pimoroni/tufty2350) badge. It is a MicroPython port of the [browser simulator](simulator/USAGE.md): the screens, navigation, layout, text wrapping, messages and data rules are the same, and the app was checked screen by screen against the simulator.
 
-![Tuftgit running on a Tufty 2350 badge, showing the Overview screen for a GitHub profile](mockups/tuftgit%20city.jpeg)
+![TuftGit running on a Tufty 2350 badge, showing the Overview screen for a GitHub profile](mockups/tuftgit%20city.jpeg)
 
 ## Install
 
 1. Connect the badge by USB and double-tap **RESET** on the back. A disk named `Tufty2350` appears.
-2. Copy the [tuftgit](tuftgit) folder into the disk's `apps` folder, so the app sits at `/system/apps/tuftgit`.
+2. Copy the [TuftGit](TuftGit) folder into the disk's `apps` folder, so the app sits at `/system/apps/TuftGit`.
    - The app needs about 3.6 MB of the disk's 12 MB, so leave out any `__pycache__` folder; the badge does not use it.
    - On macOS, files deleted from the disk go to a hidden `.Trashes` folder on the disk and keep using space. If the copy fails for lack of space, empty the Trash while the badge is still connected.
 3. Edit `secrets.py` in the root of the disk:
@@ -33,10 +33,10 @@ Tuftgit lets you browse GitHub profiles on the [Pimoroni Tufty 2350](https://git
    TIMEZONE = 2
    ```
 
-   Keep the straight double quotes around text values. Without them, or with the curly quotes that macOS TextEdit types (turn off Edit > Substitutions > Smart Quotes), the file fails to run, and Tuftgit shows *Fix secrets.py: put each text value in straight double quotes, like GITHUB_TOKEN = "ghp_...".*
+   Keep the straight double quotes around text values. Without them, or with the curly quotes that macOS TextEdit types (turn off Edit > Substitutions > Smart Quotes), the file fails to run, and TuftGit shows *Fix secrets.py: put each text value in straight double quotes, like GITHUB_TOKEN = "ghp_...".*
 
-4. Edit `apps/tuftgit/profiles.json` to choose the GitHub profiles to browse. The format and validation rules are the same as the simulator's [profiles.json](simulator/profiles.json): see [USAGE.md](simulator/USAGE.md) for `defaultProfile`, `timeZone`, `status` and the optional exports.
-5. Eject the disk safely. The badge restarts into the menu, where Tuftgit has its own icon.
+4. Edit `apps/TuftGit/profiles.json` to choose the GitHub profiles to browse. The format and validation rules are the same as the simulator's [profiles.json](simulator/profiles.json): see [USAGE.md](simulator/USAGE.md) for `defaultProfile`, `timeZone`, `status` and the optional exports.
+5. Eject the disk safely. The badge restarts into the menu, where TuftGit has its own icon.
 
 ## GitHub token
 
@@ -47,11 +47,11 @@ Use a classic personal access token with these scopes:
 - `read:org`, which the `gh` CLI also has by default;
 - `read:project` for repository projects and issue project memberships.
 
-Without `read:project`, Tuftgit falls back to public project pages, as the simulator does. Where that fallback fails, it shows *GitHub token needs read:project access. Add the read:project scope to GITHUB_TOKEN in secrets.py.* (the simulator's version of this message tells you to run `gh auth refresh` instead).
+Without `read:project`, TuftGit falls back to public project pages, as the simulator does. Where that fallback fails, it shows *GitHub token needs read:project access. Add the read:project scope to GITHUB_TOKEN in secrets.py.* (the simulator's version of this message tells you to run `gh auth refresh` instead).
 
 GraphQL always needs a token. This covers contribution calendars, discussions, pull requests, repository projects and issue details. Without a token, those screens show *GitHub token needed: add GITHUB_TOKEN to secrets.py.* (GitHub itself answers anonymous GraphQL requests with a misleading *API rate limit exceeded for* your IP address). REST screens then use GitHub's anonymous limit of 60 requests an hour per IP address; when it runs out they show *Rate limit reached: add GITHUB_TOKEN to secrets.py.*
 
-The token stays on the badge and is sent only to `api.github.com`. Public pages on `github.com` and avatars on `avatars.githubusercontent.com` are loaded without it. Tuftgit never writes to GitHub.
+The token stays on the badge and is sent only to `api.github.com`. Public pages on `github.com` and avatars on `avatars.githubusercontent.com` are loaded without it. TuftGit never writes to GitHub.
 
 ## Controls
 
@@ -61,7 +61,7 @@ The token stays on the badge and is sent only to `api.github.com`. Public pages 
 | A | Open the selected item. |
 | B | Go back. At the top level, this returns to Overview. |
 | C | Open the menu: Overview, Repositories, Projects, Discussions, Packages, Stars, Switch theme, Select profile and Buy Me a Coffee. The last one shows a QR code for <https://buymeacoffee.com/georgiosnikitas> and works before a profile loads. |
-| HOME | Leave Tuftgit. |
+| HOME | Leave TuftGit. |
 
 The footer shows the current A, B and C actions, as in the simulator.
 
@@ -89,9 +89,9 @@ The simulator draws with the Mac's system fonts. The badge draws with its own ve
 
 | Path | Contents |
 | --- | --- |
-| [tuftgit/](tuftgit) | The app. [app.py](tuftgit/app.py) holds state, input and the frame loop. [views.py](tuftgit/views.py) builds the screens, [ui.py](tuftgit/ui.py) renders them, [text.py](tuftgit/text.py) measures and wraps text (Blink's line breaking with UAX #14), [github.py](tuftgit/github.py) is the data client, and [profiles.py](tuftgit/profiles.py) validates `profiles.json`. |
-| [tuftgit/assets/](tuftgit/assets) | Fonts (`.af`), emoji, line-break data, time zones and the Buy Me a Coffee logo, built by the tools below. |
-| [tuftgit/licenses/](tuftgit/licenses) | Licences for the bundled fonts, emoji, Unicode data and the QR encoder. |
+| [TuftGit/](TuftGit) | The app. [app.py](TuftGit/app.py) holds state, input and the frame loop. [views.py](TuftGit/views.py) builds the screens, [ui.py](TuftGit/ui.py) renders them, [text.py](TuftGit/text.py) measures and wraps text (Blink's line breaking with UAX #14), [github.py](TuftGit/github.py) is the data client, and [profiles.py](TuftGit/profiles.py) validates `profiles.json`. |
+| [TuftGit/assets/](TuftGit/assets) | Fonts (`.af`), emoji, line-break data, time zones and the Buy Me a Coffee logo, built by the tools below. |
+| [TuftGit/licenses/](TuftGit/licenses) | Licences for the bundled fonts, emoji, Unicode data and the QR encoder. |
 | [simulator/](simulator) | The browser simulator the app is checked against. See [Browser simulator](#browser-simulator). |
 | [tests/](tests) | CPython tests: the data-client tests ported from the simulator, profile validation compared with the simulator's own functions, text layout compared with measurements taken in Chromium, and the layout of the shipped PNGs. |
 | [tools/](tools) | Asset builders and the visual review tools. |
@@ -120,9 +120,9 @@ Then open <http://127.0.0.1:4317/>. Run its tests with `npm test`. Once `npm ci`
 | --- | --- | --- |
 | [ci.yml](.github/workflows/ci.yml) | Pushes to `main`, pull requests | The CPython tests above and the simulator's `npm test`; dependency review on pull requests. |
 | [codeql.yml](.github/workflows/codeql.yml) | Pushes to `main`, pull requests, weekly | CodeQL code scanning of Python, JavaScript and the workflows with the `security-and-quality` queries. Results appear under **Security → Code scanning**. |
-| [release.yml](.github/workflows/release.yml) | Tags `v*`, or run manually with an existing tag | Runs both workflows above, then publishes `tuftgit-<tag>.zip` (the `tuftgit` folder, ready to copy into the badge's `apps` folder, next to the project's `LICENSE` file), its SHA-256 checksum and a build-provenance attestation as a GitHub release. |
+| [release.yml](.github/workflows/release.yml) | Tags `v*`, or run manually with an existing tag | Runs both workflows above, then publishes `tuftgit-<tag>.zip` (the `TuftGit` folder, ready to copy into the badge's `apps` folder, next to the project's `LICENSE` file), its SHA-256 checksum and a build-provenance attestation as a GitHub release. |
 
-To release, tag and push: `git tag -a v0.2.0 -m "Tuftgit v0.2.0" && git push origin v0.2.0`. Check a download with `gh attestation verify tuftgit-v0.2.0.zip --repo georgiosnikitas/tuftgit`.
+To release, tag and push: `git tag -a v0.2.0 -m "TuftGit v0.2.0" && git push origin v0.2.0`. Check a download with `gh attestation verify tuftgit-v0.2.0.zip --repo georgiosnikitas/tuftgit`.
 
 ### Visual review
 
@@ -147,13 +147,13 @@ node device.mjs repo c down a a
 
 | Command (from `tools/`) | Output |
 | --- | --- |
-| `python make_fonts.py .cache/fonts ../tuftgit/assets` | `sans`, `sans-bold`, `sans-black`, `mono` and `mono-bold` `.af` files. On macOS, these take their advance widths from SF Pro. |
-| `python make_emoji.py <noto-emoji checkout> <emoji-data.txt> ../tuftgit/assets/emoji.bin` | The emoji pack. |
-| `python make_linebreak.py LineBreak.txt EastAsianWidth.txt ../tuftgit/assets/linebreak.bin` | Line-break classes. Use the Unicode 17 files and Python 3.15 or newer. |
+| `python make_fonts.py .cache/fonts ../TuftGit/assets` | `sans`, `sans-bold`, `sans-black`, `mono` and `mono-bold` `.af` files. On macOS, these take their advance widths from SF Pro. |
+| `python make_emoji.py <noto-emoji checkout> <emoji-data.txt> ../TuftGit/assets/emoji.bin` | The emoji pack. |
+| `python make_linebreak.py LineBreak.txt EastAsianWidth.txt ../TuftGit/assets/linebreak.bin` | Line-break classes. Use the Unicode 17 files and Python 3.15 or newer. |
 | `node make_tz.mjs` | `tz.txt`, the time zones the simulator's `Intl` accepts. |
-| `python make_icons.py` | `tuftgit/icons.py`, built from the simulator's SVG icons. |
+| `python make_icons.py` | `TuftGit/icons.py`, built from the simulator's SVG icons. |
 | `node make_logo.mjs` | `bmc-logo.png`, the simulator's `bmc-logo.svg` rendered by Chromium at the coffee screen's 19×27 and the menu row's 10×14. |
 
 `make_fonts.py` needs fontTools, and `make_emoji.py` needs Pillow.
 
-Every PNG the app ships ([tuftgit/icon.png](tuftgit/icon.png), `bmc-logo.png` and the strips in `emoji.bin`) must have a single `IDAT` chunk. The badge's PNG decoder fails on a small file split over several chunks with `cannot load PNG: corrupt or truncated data`, and the stock menu loads each app's `icon.png` at start-up, so one such icon stops the menu from booting. [tests/test_assets.py](tests/test_assets.py) checks this. If you replace the icon, re-save it with Pillow, which writes a single chunk for an image this small.
+Every PNG the app ships ([TuftGit/icon.png](TuftGit/icon.png), `bmc-logo.png` and the strips in `emoji.bin`) must have a single `IDAT` chunk. The badge's PNG decoder fails on a small file split over several chunks with `cannot load PNG: corrupt or truncated data`, and the stock menu loads each app's `icon.png` at start-up, so one such icon stops the menu from booting. [tests/test_assets.py](tests/test_assets.py) checks this. If you replace the icon, re-save it with Pillow, which writes a single chunk for an image this small.

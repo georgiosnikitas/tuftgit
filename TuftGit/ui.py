@@ -1,4 +1,4 @@
-# Layout and painting for Tuftgit's 320x240 screen.
+# Layout and painting for TuftGit's 320x240 screen.
 #
 # The simulator's CSS (simulator/tuftgit.css) is reproduced as explicit box
 # arithmetic: a screen is laid out once into a display list of paint ops in
@@ -13,7 +13,7 @@ from icons import ICONS
 from text import ELLIPSIS, Face, ellipsize, fit, layout
 from theme import PALETTES, rgb
 
-APP_DIR = "/system/apps/tuftgit"
+APP_DIR = "/system/apps/TuftGit"
 BODY_TOP = 25
 BODY_BOTTOM = 216
 VIEW_H = 191
@@ -975,7 +975,7 @@ def paint_header(location, online, bars, battery, clock):
     screen.pen = PEN["surface"]  # noqa: F821
     screen.rectangle(0, 24, WIDTH, 1)  # noqa: F821
     icon("branch", 10, 6, 13, PEN["purple"])
-    MONO_BOLD.draw(screen, "tuftgit", 27, 16, 11, PEN["purple"], -0.06)  # noqa: F821
+    MONO_BOLD.draw(screen, "TuftGit", 27, 16, 11, PEN["purple"], -0.06)  # noqa: F821
     label = location.upper()
     width = lu_ceil(MONO_BOLD.width(label, 9, 0.12))
     MONO_BOLD.draw(screen, label, 10 + (300 - width) / 2, 15, 9, PEN["sub"], 0.12)  # noqa: F821

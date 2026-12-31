@@ -16,7 +16,7 @@ SECTIONS = (
 ELLIPSIS = "\u2026"
 DOT = " \u00b7 "
 COFFEE_URL = "https://buymeacoffee.com/georgiosnikitas"
-COFFEE_PITCH = "Tuftgit is brewed on late nights and strong coffee. Enjoying it? Fuel the next commit."
+COFFEE_PITCH = "TuftGit is brewed on late nights and strong coffee. Enjoying it? Fuel the next commit."
 
 
 def standalone(kind):
@@ -629,7 +629,7 @@ def menu(A, L):
                  lambda: A.set_theme("latte" if A.theme == "macchiato" else "macchiato"), None, None))
     rows.append(("Select profile", "Browsing @" + text(js(A.profile, "login")) if A.profile is not None
                  else "Choose a configured profile", "user", _opener(A, "profiles", None), None, None))
-    rows.append(("Buy Me a Coffee", "Support Tuftgit", "bmc", _opener(A, "coffee", None), None, None))
+    rows.append(("Buy Me a Coffee", "Support TuftGit", "bmc", _opener(A, "coffee", None), None, None))
     L.rows(rows)
 
 
@@ -662,7 +662,7 @@ def connection(A, L):
     if failed:
         title, message = "Connection paused", A.profile_message
     elif target:
-        title, message = "@" + target, "Fetching your profile and setting up Tuftgit."
+        title, message = "@" + target, "Fetching your profile and setting up TuftGit."
     else:
         title, message = "Preparing your profile", "Reading your configured GitHub profiles."
     L.connection(title, message, failed, A.rendered_at)

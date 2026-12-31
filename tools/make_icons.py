@@ -1,4 +1,4 @@
-"""Convert the simulator's SVG icons (tuftgit.js) into tuftgit/icons.py.
+"""Convert the simulator's SVG icons (tuftgit.js) into TuftGit/icons.py.
 
 Each icon becomes a list of primitives in its 24x24 viewBox:
   ("L", closed, (x0, y0, x1, y1, ...))   polyline (arcs flattened)
@@ -12,7 +12,7 @@ import re
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "simulator" / "tuftgit.js"
-TARGET = ROOT / "tuftgit" / "icons.py"
+TARGET = ROOT / "TuftGit" / "icons.py"
 TOKEN = re.compile(r"[MmLlHhVvAaZzCcSsQqTt]|-?(?:\d+\.?\d*|\.\d+)(?:e-?\d+)?")
 
 

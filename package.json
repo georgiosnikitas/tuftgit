@@ -1,6 +1,6 @@
 {
   "private": true,
-  "description": "Runs the Tuftgit browser simulator's scripts from the repository root",
+  "description": "Runs the TuftGit browser simulator's scripts from the repository root",
   "scripts": {
     "start": "npm --prefix simulator start",
     "test": "npm --prefix simulator test"

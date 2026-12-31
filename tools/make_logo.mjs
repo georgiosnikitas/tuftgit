@@ -1,4 +1,4 @@
-// Builds tuftgit/assets/bmc-logo.png from simulator/bmc-logo.svg: the Buy Me a
+// Builds TuftGit/assets/bmc-logo.png from simulator/bmc-logo.svg: the Buy Me a
 // Coffee logo as Chromium paints it at the simulator's two sizes, side by side on
 // a transparent strip. x 0-18 holds the 19x27 coffee-screen logo, x 19-28 the
 // 10x14 menu-row logo (top-aligned).
@@ -15,7 +15,7 @@ import { crc32 } from "node:zlib";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const source = path.resolve(here, "../simulator/bmc-logo.svg");
-const target = path.resolve(here, "../tuftgit/assets/bmc-logo.png");
+const target = path.resolve(here, "../TuftGit/assets/bmc-logo.png");
 const SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
 function chunk(kind, body) {

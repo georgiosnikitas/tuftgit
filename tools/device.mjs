@@ -1,12 +1,12 @@
-// Runs the Tuftgit Tufty app inside the official Badgeware WASM runtime (the
+// Runs the TuftGit Tufty app inside the official Badgeware WASM runtime (the
 // same MicroPython + picovector build as the online simulator) and captures the
 // 320x240 framebuffer, so it can be compared with the browser simulator.
 //
 //   node device.mjs <name> [key ...]      keys: a b c up down home, wait:<ms>,
 //                                         hold:<key>:<ms>, theme:latte
 //
-// Writes out/dev-<name>.png. The app's files come from ../tuftgit and are
-// installed at /system/apps/tuftgit; harness shims replace the firmware modules
+// Writes out/dev-<name>.png. The app's files come from ../TuftGit and are
+// installed at /system/apps/TuftGit; harness shims replace the firmware modules
 // the WASM build lacks (fetch, wifi, secrets). Network calls go through /proxy,
 // which adds the GitHub token server-side (from `gh auth token`).
 import { chromium } from "playwright";
@@ -18,7 +18,7 @@ import { fileURLToPath } from "node:url";
 import { FIXED_NOW, FIXED_BATTERY } from "./reference.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const appRoot = path.resolve(here, "../tuftgit");
+const appRoot = path.resolve(here, "../TuftGit");
 const runtime = path.join(here, ".cache/bwsim");
 const port = Number(process.env.TUFTGIT_DEVICE_PORT || 4319);
 const allowedHosts = new Set(["api.github.com", "github.com", "avatars.githubusercontent.com"]);
@@ -102,7 +102,7 @@ async function walk(dir, base = dir) {
 export async function appFiles(extra = {}) {
   const files = [];
   for (const rel of await walk(appRoot)) {
-    files.push({ name: `/system/apps/tuftgit/${rel.split(path.sep).join("/")}`,
+    files.push({ name: `/system/apps/TuftGit/${rel.split(path.sep).join("/")}`,
       base64: (await readFile(path.join(appRoot, rel))).toString("base64") });
   }
   const shims = path.join(here, "harness/shims");
@@ -128,7 +128,7 @@ export async function openDevice(browser, options = {}) {
   await page.goto(`http://127.0.0.1:${port}/harness/`);
   await page.waitForFunction(() => window.harness?.ready, null, { timeout: 60000 });
   const files = await appFiles(options);
-  await page.evaluate(({ files }) => window.harness.run('launch("/system/apps/tuftgit")', files), { files });
+  await page.evaluate(({ files }) => window.harness.run('launch("/system/apps/TuftGit")', files), { files });
   await waitIdle(page, -1);
   return page;
 }

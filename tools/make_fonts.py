@@ -1,4 +1,4 @@
-"""Build Tuftgit's picovector vector fonts (.af, wide format).
+"""Build TuftGit's picovector vector fonts (.af, wide format).
 
 The simulator renders with the platform fonts Chromium resolves for its CSS:
 `system-ui` (SF Pro) and `ui-monospace` (Courier). Neither may be redistributed,

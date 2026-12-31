@@ -1,4 +1,4 @@
-"""Run Tuftgit's modules under CPython: path and asset setup, stand-ins for the
+"""Run TuftGit's modules under CPython: path and asset setup, stand-ins for the
 firmware's fetch module and secrets.py, and a fake transport for net.request."""
 import json
 import os
@@ -6,7 +6,7 @@ import sys
 import types
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-APP = os.path.join(ROOT, "tuftgit")
+APP = os.path.join(ROOT, "TuftGit")
 ASSETS = os.path.join(APP, "assets")
 sys.path.insert(0, APP)
 
@@ -120,7 +120,7 @@ def import_ui():
     device_init = text.Face.__init__
 
     def init(self, path, mono):
-        device_init(self, path.replace("/system/apps/tuftgit", APP), mono)
+        device_init(self, path.replace("/system/apps/TuftGit", APP), mono)
 
     text.Face.__init__ = init
     try:

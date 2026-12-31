@@ -336,7 +336,7 @@ function coffee() {
   pitch.append(
     logo,
     node("h2", "", "Buy Me a Coffee"),
-    node("p", "coffee-pitch", "Tuftgit is brewed on late nights and strong coffee. Enjoying it? Fuel the next commit.")
+    node("p", "coffee-pitch", "TuftGit is brewed on late nights and strong coffee. Enjoying it? Fuel the next commit.")
   );
   card.append(pitch, qrCode(coffeeUrl));
   body.append(card);
@@ -679,7 +679,7 @@ function menu() {
 }
 
 function coffeeRow() {
-  const button = row("Buy Me a Coffee", "Support Tuftgit", "star", () => open("coffee"));
+  const button = row("Buy Me a Coffee", "Support TuftGit", "star", () => open("coffee"));
   button.children[0].replaceChildren(coffeeCup());
   return button;
 }
@@ -714,7 +714,7 @@ function connectionPanel(error = false) {
   copy.append(
     node("strong", "", error ? "Connection paused" : (profileTarget ? `@${profileTarget}` : "Preparing your profile")),
     node("span", "", error ? profileMessage :
-      (profileTarget ? "Fetching your profile and setting up Tuftgit." : "Reading your configured GitHub profiles."))
+      (profileTarget ? "Fetching your profile and setting up TuftGit." : "Reading your configured GitHub profiles."))
   );
   const progress = node("span", "connection-progress");
   progress.append(node("i"), node("i"), node("i"));
@@ -982,7 +982,7 @@ async function loadProfiles() {
   profileTarget = undefined;
   setProfileStatus("Reading profiles.json…", true);
   try {
-    if (window.location.protocol === "file:") throw new Error("Open Tuftgit at http://127.0.0.1:4317/ after running npm start.");
+    if (window.location.protocol === "file:") throw new Error("Open TuftGit at http://127.0.0.1:4317/ after running npm start.");
     const response = await fetch("profiles.json");
     if (!response.ok) throw new Error(`Could not read profiles.json (HTTP ${response.status}).`);
     profileConfig = readProfiles(await response.json());

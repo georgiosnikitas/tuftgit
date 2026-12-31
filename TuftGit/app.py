@@ -1,4 +1,4 @@
-# Tuftgit application state, navigation, input and frame loop: a port of the
+# TuftGit application state, navigation, input and frame loop: a port of the
 # simulator's controller (simulator/tuftgit.js: open/jump/load/back/control,
 # loadProfiles/loadProfile, ensureCalendar and the header clock/battery/Wi-Fi).
 import gc
@@ -18,7 +18,7 @@ try:
 except ImportError:
     probe = None
 
-PROFILES_PATH = "/system/apps/tuftgit/profiles.json"
+PROFILES_PATH = "/system/apps/TuftGit/profiles.json"
 AVATAR_PREFIX = "https://" + net.AVATARS
 SCROLL_STEP = 28
 REPEAT_DELAY = 600
@@ -40,7 +40,7 @@ def message(error, fallback):
         return str(error) or fallback
     if isinstance(error, MemoryError):
         return MEMORY_MESSAGE
-    print("Tuftgit error:", repr(error))
+    print("TuftGit error:", repr(error))
     return fallback
 
 

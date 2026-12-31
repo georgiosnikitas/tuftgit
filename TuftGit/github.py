@@ -1,4 +1,4 @@
-# GitHub data for Tuftgit: a generator port of the simulator's github-data.js
+# GitHub data for TuftGit: a generator port of the simulator's github-data.js
 # client and of the local server (server.js) behind it - gh's REST/GraphQL
 # behaviour and messages, the request validation, and the public-page scrapers.
 # Every public method is a generator: `result = yield from client.method(...)`.
@@ -10,7 +10,7 @@ import net
 import ojson
 from queries import QUERIES
 
-USER_AGENT = "Tuftgit-Tufty2350"
+USER_AGENT = "TuftGit-Tufty2350"
 NETWORK_ERROR = "error connecting to api.github.com\ncheck your internet connection or https://githubstatus.com"
 READ_PROJECT = "GitHub token needs read:project access. Add the read:project scope to GITHUB_TOKEN in secrets.py."
 NO_TOKEN = "GitHub token needed: add GITHUB_TOKEN to secrets.py."
@@ -289,7 +289,7 @@ def _normalize(segments):
 
 
 class URL:
-    """The parts of a WHATWG URL Tuftgit reads, parsed against https://github.com<base>."""
+    """The parts of a WHATWG URL TuftGit reads, parsed against https://github.com<base>."""
 
     def __init__(self, scheme, userinfo, host, port, path, query, fragment):
         self.scheme = scheme
@@ -1225,7 +1225,7 @@ def public_repo_projects(login, repo):
         pages = 0
         while True:
             if pages == 100:
-                _fail("This repository lists more public projects than Tuftgit can load.")
+                _fail("This repository lists more public projects than TuftGit can load.")
             pairs = [("query", "is:" + state)]
             if cursor is not U:
                 pairs.append(("cursor", cursor))
@@ -1946,7 +1946,7 @@ def _project_items(data):
         return None
     for item in node["items"]["nodes"]:
         if truthy(js(item, "fieldValues", "pageInfo", "hasNextPage")):
-            _fail("A project item has more than 100 fields; Tuftgit cannot group it accurately.")
+            _fail("A project item has more than 100 fields; TuftGit cannot group it accurately.")
     return node["items"]
 
 

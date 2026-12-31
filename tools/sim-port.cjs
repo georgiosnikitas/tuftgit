@@ -15,7 +15,7 @@ http.createServer = function (handler) {
   const listen = server.listen;
   server.listen = function (_port, host, callback) {
     return listen.call(this, port, host, () => {
-      console.log(`Tuftgit simulator (review copy): http://127.0.0.1:${port}`);
+      console.log(`TuftGit simulator (review copy): http://127.0.0.1:${port}`);
       if (callback) callback();
     });
   };
